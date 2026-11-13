@@ -8,6 +8,8 @@ import { Agency, AgencyClient } from '../../types';
 import { Card, Stat, Input, PrimaryButton, EmptyState, ErrorMessage, SuccessMessage } from '../UI';
 import { callAllocateTokens } from '../../services/persistenceService';
 import { DEFAULT_PRICING_CONFIG } from '../../config/pricingConfig';
+import { useT } from '../../i18n/react';
+import { formatNumber } from '../../i18n/core';
 
 const TokenBudgets: React.FC<{
   agency: Agency | null;
@@ -16,6 +18,7 @@ const TokenBudgets: React.FC<{
   canManage: boolean;
   onReload: () => void;
 }> = ({ agency, clients, agencyId, canManage, onReload }) => {
+  const { t } = useT();
   const pool = (agency as any)?.enterprise_allocation || DEFAULT_PRICING_CONFIG.plans.agency.monthlyTokens;
   const totalAllocated = clients.reduce((s, c) => s + (c.allocation || 0), 0);
   const unallocated = Math.max(0, pool - totalAllocated);
@@ -29,30 +32,28 @@ const TokenBudgets: React.FC<{
     setBusy(clientId); setMsg(''); setError('');
     try {
       await callAllocateTokens({ level: 'client', agencyId, clientId, amount });
-      setMsg('Allocation updated.');
+      setMsg(t('Allocation updated.'));
       onReload();
-    } catch (e: any) { setError(e.message || 'Allocation failed.'); }
+    } catch (e: any) { setError(e.message || t('Allocation failed.')); }
     finally { setBusy(null); }
   };
 
   return (
     <div className="space-y-6">
-      <Card title="Agency token pool">
+      <Card title={t('Agency token pool')}>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <Stat label="Monthly pool" value={pool.toLocaleString()} />
-          <Stat label="Allocated" value={totalAllocated.toLocaleString()} />
-          <Stat label="Unallocated" value={unallocated.toLocaleString()} />
+          <Stat label={t('Monthly pool')} value={formatNumber(pool)} />
+          <Stat label={t('Allocated')} value={formatNumber(totalAllocated)} />
+          <Stat label={t('Unallocated')} value={formatNumber(unallocated)} />
         </div>
         <p className="mt-6 text-sm text-gray-500 font-medium leading-relaxed">
-          Set a per-cycle token budget for each client. A client with a budget is blocked once it’s
-          spent (ask to allocate more); budget 0 means the client draws freely from the shared agency
-          pool. Budgets reset each billing cycle.
+          {t('Set a per-cycle token budget for each client. A client with a budget is blocked once it’s spent (ask to allocate more); budget 0 means the client draws freely from the shared agency pool. Budgets reset each billing cycle.')}
         </p>
       </Card>
 
-      <Card title="Client budgets">
+      <Card title={t('Client budgets')}>
         {clients.length === 0 ? (
-          <EmptyState message="No clients yet" submessage="Add clients in the Clients tab to set per-client budgets." />
+          <EmptyState message={t('No clients yet')} submessage={t('Add clients in the Clients tab to set per-client budgets.')} />
         ) : (
           <div className="space-y-3">
             {clients.map((c) => {
@@ -65,8 +66,8 @@ const TokenBudgets: React.FC<{
                     <p className="text-sm font-bold text-[#0B0B0B] truncate">{c.name}</p>
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums mt-1">
                       {cap > 0
-                        ? `Budget ${cap.toLocaleString()} · used ${consumed.toLocaleString()} · ${remaining?.toLocaleString()} left`
-                        : `Uncapped · used ${consumed.toLocaleString()} this cycle`}
+                        ? t('Budget {cap} · used {used} · {left} left', { cap: formatNumber(cap), used: formatNumber(consumed), left: formatNumber(remaining ?? 0) })
+                        : t('Uncapped · used {used} this cycle', { used: formatNumber(consumed) })}
                     </p>
                   </div>
                   {canManage && (
@@ -74,14 +75,14 @@ const TokenBudgets: React.FC<{
                       <Input
                         compact
                         type="number"
-                        ariaLabel={`Token budget for ${c.name}`}
-                        placeholder="0 = uncapped"
+                        ariaLabel={t('Token budget for {name}', { name: c.name })}
+                        placeholder={t('0 = uncapped')}
                         value={edits[c.id] ?? (cap ? String(cap) : '')}
                         onChange={(e) => setEdits((p) => ({ ...p, [c.id]: e.target.value }))}
                         className="w-36"
                       />
                       <PrimaryButton size="sm" onClick={() => save(c.id)} disabled={busy !== null}>
-                        {busy === c.id ? 'Saving…' : 'Set'}
+                        {busy === c.id ? t('Saving…') : t('Set')}
                       </PrimaryButton>
                     </div>
                   )}

@@ -9,6 +9,8 @@ import { fetchBillingStatus, BillingStatus, Currency, formatPrice, canPay, start
 import { useCurrency } from './useCurrency';
 import CurrencyToggle from './CurrencyToggle';
 import { checkoutReturn, renewPassLabel } from '../services/planActions';
+import { useT } from '../i18n/react';
+import { msg, formatDate } from '../i18n/core';
 
 // Derived, never hardcoded: plan copy must track the pricing config or it drifts (it previously
 // advertised 200 tokens while the config granted 100).
@@ -16,11 +18,11 @@ const PRO = DEFAULT_PRICING_CONFIG.plans.pro;
 
 type BadgeTone = 'neutral' | 'red' | 'green' | 'blue' | 'yellow' | 'dark';
 const STATUS_BADGE: Record<SubscriptionStatus, { label: string; tone: BadgeTone }> = {
-  free: { label: 'Free', tone: 'neutral' },
-  active: { label: 'Active', tone: 'green' },
-  past_due: { label: 'Past due', tone: 'yellow' },
-  cancelled: { label: 'Cancelled', tone: 'yellow' },
-  expired: { label: 'Expired', tone: 'red' },
+  free: { label: msg('Free'), tone: 'neutral' },
+  active: { label: msg('Active'), tone: 'green' },
+  past_due: { label: msg('Past due'), tone: 'yellow' },
+  cancelled: { label: msg('Cancelled'), tone: 'yellow' },
+  expired: { label: msg('Expired'), tone: 'red' },
 };
 
 /**
@@ -32,6 +34,7 @@ const STATUS_BADGE: Record<SubscriptionStatus, { label: string; tone: BadgeTone 
  * Bachs, and a naira pass simply expires.
  */
 const SubscriptionPanel: React.FC = () => {
+  const { t } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
@@ -45,10 +48,10 @@ const SubscriptionPanel: React.FC = () => {
     void fetchBillingStatus().then((s) => { if (alive) setBilling(s); });
     const { outcome: q, kind } = checkoutReturn(window.location.search);
     if (q === 'success') {
-      setMsg(kind === 'pack' ? 'Payment received — your tokens arrive within a minute.' : 'Payment received — your plan updates within a minute.');
+      setMsg(kind === 'pack' ? t('Payment received — your tokens arrive within a minute.') : t('Payment received — your plan updates within a minute.'));
       void refreshProfile();
     }
-    if (q === 'cancelled') { setMsgErr(true); setMsg('Checkout was cancelled. Nothing was charged.'); }
+    if (q === 'cancelled') { setMsgErr(true); setMsg(t('Checkout was cancelled. Nothing was charged.')); }
     return () => { alive = false; };
     /* Runs once on mount. Listing refreshProfile here would loop if it is not memoised:
        refresh → new profile → new function → effect → refresh. */
@@ -58,7 +61,7 @@ const SubscriptionPanel: React.FC = () => {
   const cancelTap = useConfirmTap(() => act('cancel'));
   if (!profile) return null;
 
-  const planName = PLAN_META[profile.tier]?.name || profile.tier;
+  const planName = t(PLAN_META[profile.tier]?.name || profile.tier);
   const planTokens = DEFAULT_PRICING_CONFIG.plans[profile.tier]?.monthlyTokens ?? PRO.monthlyTokens;
   const status: SubscriptionStatus = profile.subscription_status || (isPaidTier(profile.tier) ? 'active' : 'free');
   const badge = STATUS_BADGE[status] || STATUS_BADGE.free;
@@ -66,7 +69,7 @@ const SubscriptionPanel: React.FC = () => {
   const isPass = profile.billing_mode === 'pass';
   const isSub = profile.billing_mode === 'subscription';
   const payable = canPay(billing, profile.role);
-  const proPrice = currency === 'NGN' ? formatPrice(PRO.priceNgn ?? 0, 'NGN') + ' for 30 days' : formatPrice(PRO.price, 'USD') + '/mo';
+  const proPrice = currency === 'NGN' ? t('{price} for 30 days', { price: formatPrice(PRO.priceNgn ?? 0, 'NGN') }) : t('{price}/mo', { price: formatPrice(PRO.price, 'USD') });
 
   async function act(action: 'buy-pro' | 'renew-pass' | 'cancel' | 'portal') {
     if (!user) return;
@@ -84,40 +87,40 @@ const SubscriptionPanel: React.FC = () => {
       } else {
         await callManageBilling('cancel');
         await refreshProfile();
-        setMsg('Cancelled. You keep access until the end of the period.');
+        setMsg(t('Cancelled. You keep access until the end of the period.'));
       }
     } catch (e: any) {
       // The callables write their refusals for customers ("You have an active naira pass…"): shown as they are.
-      setMsgErr(true); setMsg(e.message || 'That did not work.');
+      setMsgErr(true); setMsg(e.message || t('That did not work.'));
     } finally { setBusy(''); }
   }
 
   const ends = profile.pass_expires_at || profile.plan_renews_at;
 
   return (
-    <Card title="Subscription">
+    <Card title={t('Subscription')}>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-3">
           <span className="text-2xl font-black text-[#0B0B0B]">{planName}</span>
-          <Badge tone={badge.tone}>{badge.label}</Badge>
+          <Badge tone={badge.tone}>{t(badge.label)}</Badge>
         </div>
         {isPaid && ends && (
           <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">
-            {isPass ? 'Ends' : status === 'cancelled' ? 'Access until' : 'Renews'} {new Date(ends).toLocaleDateString()}
+            {isPass ? t('Ends {date}', { date: formatDate(ends, { year: 'numeric', month: 'numeric', day: 'numeric' }) }) : status === 'cancelled' ? t('Access until {date}', { date: formatDate(ends, { year: 'numeric', month: 'numeric', day: 'numeric' }) }) : t('Renews {date}', { date: formatDate(ends, { year: 'numeric', month: 'numeric', day: 'numeric' }) })}
           </p>
         )}
       </div>
 
       <p className="text-sm text-gray-500 font-medium leading-relaxed mb-8">
-        {!isPaid && `Your Free allowance is a one-time balance and does not refill. ${PLAN_META.pro.name} gives you ${PRO.monthlyTokens} tokens every month and the ability to top up.`}
-        {isPass && `Your ${planName} pass includes ${planTokens} tokens. It does not renew by itself — renewing early adds 30 days to the end.`}
-        {isSub && status !== 'cancelled' && `${planName} renews monthly and includes ${planTokens} tokens each period. Purchased tokens never expire.`}
-        {isSub && status === 'cancelled' && `Your ${planName} plan is cancelled and will not renew. You keep access until the end of the period.`}
-        {isPaid && !isPass && !isSub && `${planName} was set up by our team. Contact support to change it.`}
+        {!isPaid && t('Your Free allowance is a one-time balance and does not refill. {plan} gives you {tokens} tokens every month and the ability to top up.', { plan: t(PLAN_META.pro.name), tokens: PRO.monthlyTokens })}
+        {isPass && t('Your {plan} pass includes {tokens} tokens. It does not renew by itself — renewing early adds 30 days to the end.', { plan: planName, tokens: planTokens })}
+        {isSub && status !== 'cancelled' && t('{plan} renews monthly and includes {tokens} tokens each period. Purchased tokens never expire.', { plan: planName, tokens: planTokens })}
+        {isSub && status === 'cancelled' && t('Your {plan} plan is cancelled and will not renew. You keep access until the end of the period.', { plan: planName })}
+        {isPaid && !isPass && !isSub && t('{plan} was set up by our team. Contact support to change it.', { plan: planName })}
       </p>
 
       {!payable && (isPaid ? isPass : true) && (
-        <p className="text-sm text-gray-500 mb-6">Card payments are not live yet. Email support and we will set your plan up by hand.</p>
+        <p className="text-sm text-gray-500 mb-6">{t('Card payments are not live yet. Email support and we will set your plan up by hand.')}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-4">
@@ -125,21 +128,21 @@ const SubscriptionPanel: React.FC = () => {
           <>
             <CurrencyToggle value={currency} onChange={setCurrency} tone="light" />
             <PrimaryButton size="md" onClick={() => act('buy-pro')} disabled={!!busy}>
-              {busy === 'buy-pro' ? 'Opening checkout…' : `Get ${PLAN_META.pro.name}, ${proPrice}`}
+              {busy === 'buy-pro' ? t('Opening checkout…') : t('Get {plan}, {price}', { plan: t(PLAN_META.pro.name), price: proPrice })}
             </PrimaryButton>
           </>
         )}
         {payable && isPass && (
           <PrimaryButton size="md" onClick={() => act('renew-pass')} disabled={!!busy}>
-            {busy === 'renew-pass' ? 'Opening checkout…' : renewPassLabel(String(profile.tier))}
+            {busy === 'renew-pass' ? t('Opening checkout…') : renewPassLabel(String(profile.tier))}
           </PrimaryButton>
         )}
         {isSub && (
           <>
-            <SecondaryButton onClick={() => act('portal')} disabled={!!busy}>{busy === 'portal' ? 'Opening…' : 'Update card'}</SecondaryButton>
+            <SecondaryButton onClick={() => act('portal')} disabled={!!busy}>{busy === 'portal' ? t('Opening…') : t('Update card')}</SecondaryButton>
             {status !== 'cancelled' && (
               <SecondaryButton onClick={cancelTap.tap} disabled={!!busy} className={cancelTap.armed ? '!border-[#FF0000] !text-[#FF0000]' : ''}>
-                {busy === 'cancel' ? 'Cancelling…' : cancelTap.armed ? 'Tap again to cancel' : 'Cancel plan'}
+                {busy === 'cancel' ? t('Cancelling…') : cancelTap.armed ? t('Tap again to cancel') : t('Cancel plan')}
               </SecondaryButton>
             )}
           </>

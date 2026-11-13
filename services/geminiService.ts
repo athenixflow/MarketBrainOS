@@ -11,6 +11,7 @@ import {
 } from "./persistenceService";
 import { AngleMinerResults, TestLabResults, AuditResult, MarketingAngle, TestLabVariant, ToolAnalysisResult, ResultItem, Scope } from "../types";
 import { appCheckHeader } from './appCheck';
+import { t } from '../i18n/core';
 
 export const MAX_INPUT_CHARS = 12000;
 
@@ -80,7 +81,7 @@ const persistOrFlag = async <T extends { saveError?: string }>(result: T, save: 
 
 const executeAsyncJobWithMeta = async (module: string, input: any, scope?: Scope): Promise<JobEnvelope> => {
   const user = auth.currentUser;
-  if (!user) throw new Error("ERR_AUTH_REQUIRED: User must be logged in.");
+  if (!user) throw new Error(t('ERR_AUTH_REQUIRED: User must be logged in.'));
 
   const token = await user.getIdToken();
   /* Attestation rides alongside the ID token, never instead of it: one says which account
@@ -105,25 +106,25 @@ const executeAsyncJobWithMeta = async (module: string, input: any, scope?: Scope
     });
   } catch (e: any) {
     if (isTimeoutError(e)) {
-      throw new Error("Network timeout: the analysis took too long to respond. Please check your connection and try again.");
+      throw new Error(t('Network timeout: the analysis took too long to respond. Please check your connection and try again.'));
     }
-    throw new Error(`Network error: failed to reach the analysis engine. ${e.message || ''}`.trim());
+    throw new Error(t('Network error: failed to reach the analysis engine. {detail}', { detail: e.message || '' }).trim());
   }
 
   let data: any = null;
   try {
     data = await res.json();
   } catch {
-    throw new Error(`Analysis failed (HTTP ${res.status}). Received an unreadable response from the analysis engine.`);
+    throw new Error(t('Analysis failed (HTTP {status}). Received an unreadable response from the analysis engine.', { status: res.status }));
   }
 
   if (!res.ok || data?.error) {
-    const msg = data?.error?.message || `Analysis failed (HTTP ${res.status}).`;
+    const msg = data?.error?.message || t('Analysis failed (HTTP {status}).', { status: res.status });
     throw new Error(msg);
   }
 
   if (data.result === undefined || data.result === null) {
-    throw new Error("Analysis completed but returned no result.");
+    throw new Error(t('Analysis completed but returned no result.'));
   }
 
   return { result: data.result, fetchedUrl: typeof data.fetchedUrl === 'string' ? data.fetchedUrl : null };
@@ -208,7 +209,7 @@ export const runToolAnalysis = async (
     sections: Array.isArray(raw?.sections)
       ? raw.sections
           .map((s: any) => ({
-            title: typeof s?.title === 'string' ? s.title : 'Section',
+            title: typeof s?.title === 'string' ? s.title : t('Section'),
             items: Array.isArray(s?.items)
               ? s.items.map(normalizeItem).filter((x: ResultItem | null): x is ResultItem => x !== null)
               : []

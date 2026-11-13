@@ -6,6 +6,7 @@
 // firestore.rules). Pure functions only — no I/O — so it is trivially testable.
 
 import { WorkspaceRole, AgencyRole, EnterpriseRole } from '../types';
+import { msg } from '../i18n/core';
 
 // The full set of gated actions across all organizational layers (Master Wiring matrix).
 export type PermissionAction =
@@ -143,15 +144,15 @@ export const permissionsFor = (membership?: Membership | null): PermissionAction
   }
 };
 
-// Human-readable labels for role pickers across the org layers.
+// Human-readable labels for role pickers across the org layers. English source strings, shown with t().
 export const ROLE_LABELS: Record<string, string> = {
   // workspace
-  owner: 'Owner', admin: 'Admin', manager: 'Manager', analyst: 'Analyst', viewer: 'Viewer',
+  owner: msg('Owner'), admin: msg('Admin'), manager: msg('Manager'), analyst: msg('Analyst'), viewer: msg('Viewer'),
   // agency
-  agency_owner: 'Agency Owner', agency_director: 'Agency Director',
-  account_manager: 'Account Manager', strategist: 'Strategist',
+  agency_owner: msg('Agency Owner'), agency_director: msg('Agency Director'),
+  account_manager: msg('Account Manager'), strategist: msg('Strategist'),
   // enterprise
-  enterprise_owner: 'Enterprise Owner', executive_admin: 'Executive Admin',
-  department_director: 'Department Director', department_manager: 'Department Manager',
-  executive_viewer: 'Executive Viewer',
+  enterprise_owner: msg('Enterprise Owner'), executive_admin: msg('Executive Admin'),
+  department_director: msg('Department Director'), department_manager: msg('Department Manager'),
+  executive_viewer: msg('Executive Viewer'),
 };

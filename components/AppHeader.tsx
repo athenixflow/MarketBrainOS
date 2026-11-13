@@ -7,6 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import NotificationCenter from './NotificationCenter';
 import ScopeSwitcher from './ScopeSwitcher';
+import { useT } from '../i18n/react';
 
 interface AppHeaderProps {
   onToggleSidebar?: () => void;
@@ -21,6 +22,7 @@ interface AppHeaderProps {
 const AppHeader: React.FC<AppHeaderProps> = ({ onToggleSidebar, isSidebarOpen = false }) => {
   // isSystemLocked comes from one auth-gated subscription in AuthContext. This used to be a local
   // 10s poller here and an identical one in AppContainer.
+  const { t } = useT();
   const { user, profile, signOut, isSystemLocked: isEmergency } = useAuth();
   const location = useLocation();
   // Ensure title reflects Admin only if user is authorized
@@ -37,7 +39,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onToggleSidebar, isSidebarOpen = 
             onClick={onToggleSidebar}
             aria-expanded={isSidebarOpen}
             aria-controls="app-sidebar"
-            aria-label="Open navigation"
+            aria-label={t('Open navigation')}
             className="lg:hidden shrink-0 text-gray-400 hover:text-white p-1"
           >
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
@@ -58,31 +60,31 @@ const AppHeader: React.FC<AppHeaderProps> = ({ onToggleSidebar, isSidebarOpen = 
 
       {/* Right cluster: fixed-width children, never clipped (ScopeSwitcher and NotificationCenter open popovers here). */}
       <div className="ml-auto flex items-center shrink-0 gap-3 sm:gap-4 lg:gap-8 xl:gap-10">
-        <nav aria-label="Account" className="flex items-center gap-4 lg:gap-6 text-[11px] font-bold tracking-widest text-gray-400 uppercase">
+        <nav aria-label={t('Account')} className="flex items-center gap-4 lg:gap-6 text-[11px] font-bold tracking-widest text-gray-400 uppercase">
           {!isAdminPath && profile?.tier === 'free' && (
             <>
               {/* No animate-pulse: red already carries the emphasis, and it was the only perpetually moving chrome. */}
               <Link
                 to="/pricing"
-                aria-label="Upgrade to Pro"
+                aria-label={t('Upgrade to Pro')}
                 className="lg:hidden shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-[#FF0000]/40 text-[#FF0000] text-[10px] whitespace-nowrap hover:bg-[#FF0000] hover:text-white transition-colors"
               >
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3 h-3">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
                 </svg>
-                Pro
+                {t('Pro')}
               </Link>
-              <Link to="/pricing" className="hidden lg:inline shrink-0 whitespace-nowrap text-[#FF0000] hover:text-white transition-colors">Upgrade to Pro</Link>
+              <Link to="/pricing" className="hidden lg:inline shrink-0 whitespace-nowrap text-[#FF0000] hover:text-white transition-colors">{t('Upgrade to Pro')}</Link>
             </>
           )}
-          <Link to="/documentation" className="hidden sm:inline shrink-0 whitespace-nowrap hover:text-white transition-colors">Docs</Link>
+          <Link to="/documentation" className="hidden sm:inline shrink-0 whitespace-nowrap hover:text-white transition-colors">{t('Docs')}</Link>
           {/* The bare "?" was a 6px-wide tap target and Sign out 16px tall: both now clear 24px (28px
               tall, the same height as the Pro pill) without widening the 375px right cluster. */}
-          <Link to="/documentation" aria-label="Documentation" className="sm:hidden shrink-0 inline-flex items-center justify-center h-7 min-w-7 hover:text-white transition-colors">?</Link>
+          <Link to="/documentation" aria-label={t('Documentation')} className="sm:hidden shrink-0 inline-flex items-center justify-center h-7 min-w-7 hover:text-white transition-colors">?</Link>
           {user ? (
-            <button type="button" onClick={signOut} className="shrink-0 inline-flex items-center h-7 whitespace-nowrap hover:text-white transition-colors uppercase tracking-widest font-bold">Sign out</button>
+            <button type="button" onClick={signOut} className="shrink-0 inline-flex items-center h-7 whitespace-nowrap hover:text-white transition-colors uppercase tracking-widest font-bold">{t('Sign out')}</button>
           ) : (
-            <Link to="/auth" className="shrink-0 whitespace-nowrap hover:text-white transition-colors">Sign in</Link>
+            <Link to="/auth" className="shrink-0 whitespace-nowrap hover:text-white transition-colors">{t('Sign in')}</Link>
           )}
         </nav>
         {user && !isAdminPath && <div className="hidden md:block shrink-0"><ScopeSwitcher /></div>}

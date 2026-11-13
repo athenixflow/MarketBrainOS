@@ -7,8 +7,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useScope } from '../context/ScopeContext';
 import { Scope } from '../types';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
+
+// Container families arrive as data and are compared in code; shown through t().
+const FAMILY_NAMES = [msg('workspace'), msg('enterprise')] as const;
 
 const ScopeSwitcher: React.FC = () => {
+  const { t } = useT();
   const { scope, memberships, setScope, resetToPersonal } = useScope();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -31,11 +37,11 @@ const ScopeSwitcher: React.FC = () => {
   const switchable = memberships.filter(m => m.family === 'workspace' || m.family === 'enterprise');
 
   const label =
-    scope.level === 'personal' ? 'Personal'
+    scope.level === 'personal' ? t('Personal')
     : (memberships.find(m =>
         (scope.level === 'team' && m.containerId === scope.workspaceId) ||
         (scope.level === 'enterprise' && m.containerId === scope.enterpriseId)
-      )?.name || 'Workspace');
+      )?.name || t('Workspace'));
 
   const pick = (s: Scope) => { setScope(s); setOpen(false); };
 
@@ -45,7 +51,7 @@ const ScopeSwitcher: React.FC = () => {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label={`Scope: ${label}`}
+        aria-label={t('Scope: {label}', { label })}
         className="flex items-center gap-2 text-[11px] font-bold tracking-widest text-gray-300 hover:text-white uppercase transition-colors px-3 py-1.5 rounded-full border border-gray-800 hover:border-gray-700"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-[#FF0000]" />
@@ -59,7 +65,7 @@ const ScopeSwitcher: React.FC = () => {
             onClick={() => { resetToPersonal(); setOpen(false); }}
             className={`w-full text-left px-5 py-3 text-sm font-bold hover:bg-gray-50 transition-colors ${scope.level === 'personal' ? 'text-[#E00000]' : ''}`}
           >
-            Personal
+            {t('Personal')}
           </button>
           {switchable.length > 0 && <div className="h-[1px] bg-gray-100" />}
           {switchable.map(m => {
@@ -76,7 +82,7 @@ const ScopeSwitcher: React.FC = () => {
                 className={`w-full text-left px-5 py-3 hover:bg-gray-50 transition-colors ${active ? 'text-[#E00000]' : ''}`}
               >
                 <p className="text-sm font-bold truncate">{m.name}</p>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{m.family}</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{t(m.family)}</p>
               </button>
             );
           })}

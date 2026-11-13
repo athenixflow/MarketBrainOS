@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { auth } from '../services/firebase';
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
+import { t } from '../i18n/core';
 import { UserProfile } from '../types';
 import { getUserProfile, ensureUserProfile, subscribeToSystemLock } from '../services/persistenceService';
 
@@ -36,7 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfileError(null);
     } catch (e: any) {
       console.error('Profile load failed:', e);
-      setProfileError(e?.message || 'Could not load your account.');
+      setProfileError(e?.message || t('Could not load your account.'));
     }
   };
 

@@ -7,8 +7,10 @@ import { ReportCard } from '../ReportCard';
 import { useAuth } from '../../context/AuthContext';
 import { useScope } from '../../context/ScopeContext';
 import { canExport } from '../../config/access';
+import { useT } from '../../i18n/react';
 
 const TeamReports: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
+  const { t } = useT();
   const { user, profile } = useAuth();
   const { memberships } = useScope();
   const exportsAllowed = canExport({ profile, memberships });
@@ -23,7 +25,7 @@ const TeamReports: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
     setError(null);
     getReportsForScope('', { level: 'team', workspaceId: workspace.id })
       .then((rows) => { if (!cancelled) setReports(rows); })
-      .catch(() => { if (!cancelled) setError('We could not load the team reports. Please try again.'); })
+      .catch(() => { if (!cancelled) setError(t('We could not load the team reports. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspace.id, reloadTick]);
@@ -35,12 +37,12 @@ const TeamReports: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
       </div>
     );
   }
-  if (error) return <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />;
-  if (reports.length === 0) return <EmptyState card message="No team reports yet" submessage="Reports saved to this workspace will be listed here." />;
+  if (error) return <ErrorMessage message={error} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />;
+  if (reports.length === 0) return <EmptyState card message={t('No team reports yet')} submessage={t('Reports saved to this workspace will be listed here.')} />;
 
   return (
     <div className="space-y-6">
-      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Reports ({reports.length})</p>
+      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('Reports ({n})', { n: reports.length })}</p>
       {reports.map((r) => (
         <ReportCard
           key={r.id}

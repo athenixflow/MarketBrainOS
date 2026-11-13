@@ -19,8 +19,10 @@ import { useAuth } from '../context/AuthContext';
 import { setOnboarded } from '../services/persistenceService';
 import { track } from '../services/analytics';
 import { ONBOARDING_EXAMPLES, OnboardingExample } from '../config/onboardingExamples';
+import { useT } from '../i18n/react';
 
 const OnboardingOverlay: React.FC = () => {
+  const { t, tp } = useT();
   const { user, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [closing, setClosing] = useState(false);
@@ -77,11 +79,10 @@ const OnboardingOverlay: React.FC = () => {
       >
         <div className="w-8 h-[2px] bg-[#FF0000] rounded-full mb-6" />
         <h2 id="onboarding-title" className="text-2xl sm:text-3xl font-black tracking-tight mb-3 leading-tight">
-          What are you deciding?
+          {t('What are you deciding?')}
         </h2>
         <p className="text-[15px] text-gray-600 leading-relaxed mb-8">
-          Pick the closest one and we will open it with an example already filled in, so you can see
-          what a result looks like before writing anything. Swap in your own whenever you like.
+          {t('Pick the closest one and we will open it with an example already filled in, so you can see what a result looks like before writing anything. Swap in your own whenever you like.')}
         </p>
 
         <div className="grid grid-cols-1 gap-3">
@@ -91,10 +92,10 @@ const OnboardingOverlay: React.FC = () => {
               onClick={() => pick(example)}
               className="group text-left rounded-2xl border border-gray-200 hover:border-[#FF0000] hover:bg-[#FF0000]/[0.03] transition-colors p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0000] focus-visible:ring-offset-2"
             >
-              <p className="text-base font-bold tracking-tight mb-1">{example.title}</p>
-              <p className="text-sm text-gray-500 leading-relaxed mb-3">{example.blurb}</p>
+              <p className="text-base font-bold tracking-tight mb-1">{t(example.title)}</p>
+              <p className="text-sm text-gray-500 leading-relaxed mb-3">{t(example.blurb)}</p>
               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 group-hover:text-[#FF0000] transition-colors tabular-nums">
-                {example.toolLabel} · {example.cost} tokens
+                {example.toolLabel} · {tp('{n} token', '{n} tokens', example.cost)}
               </p>
             </button>
           ))}
@@ -104,7 +105,7 @@ const OnboardingOverlay: React.FC = () => {
           onClick={skip}
           className="mt-6 text-[11px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors"
         >
-          I&rsquo;ll start from scratch
+          {t('I’ll start from scratch')}
         </button>
       </motion.div>
     </motion.div>

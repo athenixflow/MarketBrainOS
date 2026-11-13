@@ -28,8 +28,10 @@ import EnterpriseBriefings from '../components/enterprise/EnterpriseBriefings';
 import EnterpriseMembers from '../components/enterprise/EnterpriseMembers';
 import EnterpriseBudgets from '../components/enterprise/EnterpriseBudgets';
 import { track } from '../services/analytics';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
 
-const TABS = ['Dashboard', 'Intelligence', 'Performance', 'Briefings', 'Structure', 'Members', 'Budgets', 'Settings'] as const;
+const TABS = [msg('Dashboard'), msg('Intelligence'), msg('Performance'), msg('Briefings'), msg('Structure'), msg('Members'), msg('Budgets'), msg('Settings')] as const;
 type Tab = typeof TABS[number];
 
 // Container switcher pills sit on the dark page, so the active state is white-on-dark.
@@ -45,6 +47,7 @@ const linkChip = (on: boolean) =>
   }`;
 
 const EnterpriseSuite: React.FC = () => {
+  const { t } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const { memberships, resetToPersonal, refreshMemberships } = useScope();
   const entMemberships = useMemo(() => memberships.filter(m => m.family === 'enterprise'), [memberships]);
@@ -100,14 +103,14 @@ const EnterpriseSuite: React.FC = () => {
   }, [user, loadAll]);
 
   const create = async () => {
-    if (name.trim().length < 2) { setError('Enter an enterprise name.'); return; }
+    if (name.trim().length < 2) { setError(t('Enter an enterprise name.')); return; }
     setError(''); setBusy(true);
     try {
       const res: any = await callManageEnterprise('create', { name: name.trim(), description: description.trim() });
       await refreshProfile(); await refreshMemberships();
       if (res?.enterpriseId) setActiveId(res.enterpriseId);
       setName(''); setDescription('');
-    } catch (e: any) { setError(e.message || 'Could not create enterprise.'); }
+    } catch (e: any) { setError(e.message || t('Could not create enterprise.')); }
     finally { setBusy(false); }
   };
 
@@ -123,7 +126,7 @@ const EnterpriseSuite: React.FC = () => {
   const refreshAnalytics = async () => {
     setRefreshing(true); setError('');
     try { await callRunEnterpriseAggregation(activeId); await loadAll(); }
-    catch (e: any) { setError(e.message || 'We could not aggregate this data right now. Please try again later.'); }
+    catch (e: any) { setError(e.message || t('We could not aggregate this data right now. Please try again later.')); }
     finally { setRefreshing(false); }
   };
 
@@ -143,24 +146,24 @@ const EnterpriseSuite: React.FC = () => {
     try { await callManageEnterprise('link', { enterpriseId: activeId, [key]: next }); loadAll(); } catch (e: any) { setError(e.message); }
   };
 
-  if (loading) return <LoadingState message="Loading the enterprise suite…" />;
+  if (loading) return <LoadingState message={t('Loading the enterprise suite…')} />;
 
   if (!enterprise) {
     return (
       <div>
-        <PageHeader title="Enterprise Suite" subtitle="Executive intelligence across your entire organization — health, risks, opportunities, forecasts, and AI briefings." />
+        <PageHeader title={t('Enterprise Suite')} subtitle={t('Executive intelligence across your entire organization — health, risks, opportunities, forecasts, and AI briefings.')} />
         <div className="space-y-10">
           {error && <ErrorMessage message={error} />}
           <VerifyEmailNotice onVerified={loadAll} />
           {invites.length > 0 && (
-            <AnimatedSection index={0}><Card title="Pending invitations">
+            <AnimatedSection index={0}><Card title={t('Pending invitations')}>
               <div className="space-y-3">{invites.map(inv => (
                 <div key={inv.id} className="flex flex-wrap items-center justify-between gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#0B0B0B] truncate">{inv.enterprise_name}</p>
-                    <div className="mt-1.5"><Badge tone="neutral">{ROLE_LABELS[inv.role] || inv.role.replace('_', ' ')}</Badge></div>
+                    <div className="mt-1.5"><Badge tone="neutral">{t(ROLE_LABELS[inv.role] || inv.role.replace('_', ' '))}</Badge></div>
                   </div>
-                  <PrimaryButton size="sm" onClick={() => acceptInvite(inv)} disabled={busy}>Accept & Join</PrimaryButton>
+                  <PrimaryButton size="sm" onClick={() => acceptInvite(inv)} disabled={busy}>{t('Accept & Join')}</PrimaryButton>
                 </div>
               ))}</div>
             </Card></AnimatedSection>
@@ -168,24 +171,22 @@ const EnterpriseSuite: React.FC = () => {
           {/* Only an Enterprise-plan account may create one (the server refuses anyone else), and the
               plan is set up with us rather than bought online — so everyone else sees the way in. */}
           {profile?.tier === 'enterprise' ? (
-            <AnimatedSection index={1}><Card title="Create an Enterprise organization">
+            <AnimatedSection index={1}><Card title={t('Create an Enterprise organization')}>
               <p className="text-sm text-gray-500 font-medium mb-6 leading-relaxed">
-                The Enterprise layer aggregates intelligence across all your teams and agencies — it never alters underlying work.
+                {t('The Enterprise layer aggregates intelligence across all your teams and agencies — it never alters underlying work.')}
               </p>
               <div className="max-w-xl">
-                <Input label="Organization name" placeholder="e.g. Northwind Holdings" value={name} onChange={(e) => setName(e.target.value)} />
-                <Input label="Description (optional)" placeholder="What your organization does" value={description} onChange={(e) => setDescription(e.target.value)} multiline />
-                <PrimaryButton onClick={create} disabled={busy}>{busy ? 'Creating…' : 'Create Enterprise'}</PrimaryButton>
+                <Input label={t('Organization name')} placeholder={t('e.g. Northwind Holdings')} value={name} onChange={(e) => setName(e.target.value)} />
+                <Input label={t('Description (optional)')} placeholder={t('What your organization does')} value={description} onChange={(e) => setDescription(e.target.value)} multiline />
+                <PrimaryButton onClick={create} disabled={busy}>{busy ? t('Creating…') : t('Create Enterprise')}</PrimaryButton>
               </div>
             </Card></AnimatedSection>
           ) : (
-            <AnimatedSection index={1}><Card title="Enterprise is set up with our team">
+            <AnimatedSection index={1}><Card title={t('Enterprise is set up with our team')}>
               <p className="text-sm text-gray-500 font-medium mb-6 leading-relaxed max-w-xl">
-                The Enterprise layer aggregates intelligence across all your teams and agencies — it never alters underlying work.
-                It isn't sold online: tell us about your organization and we'll set it up with you. If a colleague has already
-                set one up, ask them to invite you.
+                {t("The Enterprise layer aggregates intelligence across all your teams and agencies — it never alters underlying work. It isn't sold online: tell us about your organization and we'll set it up with you. If a colleague has already set one up, ask them to invite you.")}
               </p>
-              <PrimaryButton onClick={() => { window.location.href = '/support'; }}>Contact sales</PrimaryButton>
+              <PrimaryButton onClick={() => { window.location.href = '/support'; }}>{t('Contact sales')}</PrimaryButton>
             </Card></AnimatedSection>
           )}
         </div>
@@ -195,22 +196,22 @@ const EnterpriseSuite: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title={enterprise.name} subtitle={enterprise.description || 'Enterprise Analytics Suite'} />
+      <PageHeader title={enterprise.name} subtitle={enterprise.description || t('Enterprise Analytics Suite')} />
 
       {entMemberships.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 mb-8" role="group" aria-label="Switch organization">
+        <div className="flex flex-wrap items-center gap-2 mb-8" role="group" aria-label={t('Switch organization')}>
           {entMemberships.map(m => (
             <button key={m.containerId} aria-pressed={activeId === m.containerId} onClick={() => setActiveId(m.containerId)} className={switcherPill(activeId === m.containerId)}>{m.name}</button>
           ))}
         </div>
       )}
 
-      <Tabs tabs={[...TABS]} activeTab={tab} onTabChange={(t) => setTab(t as Tab)} tone="dark" />
+      <Tabs tabs={TABS.map(x => t(x))} activeTab={t(tab)} onTabChange={(label) => setTab(TABS.find(x => t(x) === label) || 'Dashboard')} tone="dark" />
 
       <div className="space-y-8">
         {error && <ErrorMessage message={error} />}
 
-        {tab === 'Dashboard' && <EnterpriseDashboard enterprise={enterprise} health={health} analytics={analytics} memberCount={members.length} onRefresh={refreshAnalytics} refreshing={refreshing} onQuickAction={(t) => setTab(t as Tab)} />}
+        {tab === 'Dashboard' && <EnterpriseDashboard enterprise={enterprise} health={health} analytics={analytics} memberCount={members.length} onRefresh={refreshAnalytics} refreshing={refreshing} onQuickAction={(target) => setTab(target as Tab)} />}
         {tab === 'Intelligence' && <EnterpriseIntelligence latest={briefings[0] || null} forecasts={forecasts} />}
         {tab === 'Performance' && <EnterprisePerformance analytics={analytics} departments={departments} brands={brands} />}
         {tab === 'Briefings' && <EnterpriseBriefings enterprise={enterprise} briefings={briefings} canGenerate={can('reports:create', membership)} onReload={loadAll} />}
@@ -218,23 +219,23 @@ const EnterpriseSuite: React.FC = () => {
         {tab === 'Members' && (
           <div className="space-y-6">
             <CapacityPanel
-              title="Plan capacity & expansions"
+              title={t('Plan capacity & expansions')}
               rows={[
                 {
-                  label: 'Agencies',
+                  label: t('Agencies'),
                   used: (enterprise?.linked_agencies || []).length,
                   cap: (DEFAULT_PRICING_CONFIG.plans.enterprise.agencies || 0) + (enterprise?.extra_agencies || 0),
                   ...(enterprise && enterprise.owner_id === user?.uid ? {
-                    buyLabel: `Add agency $${DEFAULT_PRICING_CONFIG.expansion.agency}`,
+                    buyLabel: t('Add agency ${price}', { price: DEFAULT_PRICING_CONFIG.expansion.agency }),
                     onBuy: async () => { await callPurchaseExpansion({ type: 'agency', level: 'enterprise', containerId: enterprise.id }); await loadAll(); },
                   } : {}),
                 },
                 {
-                  label: 'Members',
+                  label: t('Members'),
                   used: members.length,
                   cap: (DEFAULT_PRICING_CONFIG.plans.enterprise.maxMembers || 0) + (enterprise?.extra_members || 0),
                   ...(enterprise && enterprise.owner_id === user?.uid ? {
-                    buyLabel: `Add seat $${DEFAULT_PRICING_CONFIG.expansion.member}`,
+                    buyLabel: t('Add seat ${price}', { price: DEFAULT_PRICING_CONFIG.expansion.member }),
                     onBuy: async () => { await callPurchaseExpansion({ type: 'member', level: 'enterprise', containerId: enterprise.id }); await loadAll(); },
                   } : {}),
                 },
@@ -249,14 +250,14 @@ const EnterpriseSuite: React.FC = () => {
         {tab === 'Settings' && (
           can('settings:manage', membership) ? (
             <div className="space-y-6 max-w-2xl">
-              <Card title="General">
-                <Input label="Organization name" placeholder="Organization name" value={entName} onChange={(e) => setEntName(e.target.value)} />
-                <PrimaryButton onClick={saveEnt}>Save changes</PrimaryButton>
+              <Card title={t('General')}>
+                <Input label={t('Organization name')} placeholder={t('Organization name')} value={entName} onChange={(e) => setEntName(e.target.value)} />
+                <PrimaryButton onClick={saveEnt}>{t('Save changes')}</PrimaryButton>
               </Card>
-              <Card title="Linked containers (aggregation scope)">
-                <p className="text-xs text-gray-500 mb-6">Select which teams and agencies the analytics engine aggregates over.</p>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Teams</p>
-                {linkableWorkspaces.length === 0 ? <p className="text-sm text-gray-500 font-medium mb-6">You do not belong to any teams yet.</p> : (
+              <Card title={t('Linked containers (aggregation scope)')}>
+                <p className="text-xs text-gray-500 mb-6">{t('Select which teams and agencies the analytics engine aggregates over.')}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t('Teams')}</p>
+                {linkableWorkspaces.length === 0 ? <p className="text-sm text-gray-500 font-medium mb-6">{t('You do not belong to any teams yet.')}</p> : (
                   <div className="flex flex-wrap gap-2 mb-6">
                     {linkableWorkspaces.map(w => {
                       const on = (enterprise.linked_workspaces || []).includes(w.containerId);
@@ -264,8 +265,8 @@ const EnterpriseSuite: React.FC = () => {
                     })}
                   </div>
                 )}
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Agencies</p>
-                {linkableAgencies.length === 0 ? <p className="text-sm text-gray-500 font-medium">You do not belong to any agencies yet.</p> : (
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t('Agencies')}</p>
+                {linkableAgencies.length === 0 ? <p className="text-sm text-gray-500 font-medium">{t('You do not belong to any agencies yet.')}</p> : (
                   <div className="flex flex-wrap gap-2">
                     {linkableAgencies.map(a => {
                       const on = (enterprise.linked_agencies || []).includes(a.containerId);
@@ -275,40 +276,40 @@ const EnterpriseSuite: React.FC = () => {
                 )}
               </Card>
               {isOwner && (
-                <Card title="Danger zone">
+                <Card title={t('Danger zone')}>
                   <div className="space-y-8">
                     <div>
                       <Select
-                        label="Transfer ownership"
+                        label={t('Transfer ownership')}
                         value={transferTo}
                         onChange={setTransferTo}
                         compact
                         options={[
-                          { value: '', label: 'Select a member…' },
+                          { value: '', label: t('Select a member…') },
                           ...members.filter(m => m.uid !== user?.uid).map(m => ({ value: m.uid, label: m.email })),
                         ]}
                       />
                       <div className="mt-4">
-                        <SecondaryButton size="sm" onClick={transferEnt} disabled={!transferTo}>Transfer ownership</SecondaryButton>
+                        <SecondaryButton size="sm" onClick={transferEnt} disabled={!transferTo}>{t('Transfer ownership')}</SecondaryButton>
                       </div>
                     </div>
                     <div className="pt-8 border-t border-gray-100">
-                      <p className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest mb-2">Archive organization</p>
-                      <p className="text-xs text-gray-500 mb-4 leading-relaxed">Archiving disables the organization for every member.</p>
+                      <p className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest mb-2">{t('Archive organization')}</p>
+                      <p className="text-xs text-gray-500 mb-4 leading-relaxed">{t('Archiving disables the organization for every member.')}</p>
                       {confirmArchive ? (
                         <div className="flex flex-wrap items-center gap-3">
-                          <PrimaryButton size="sm" onClick={archiveEnt}>Yes, archive organization</PrimaryButton>
-                          <SecondaryButton size="sm" onClick={() => setConfirmArchive(false)}>Cancel</SecondaryButton>
+                          <PrimaryButton size="sm" onClick={archiveEnt}>{t('Yes, archive organization')}</PrimaryButton>
+                          <SecondaryButton size="sm" onClick={() => setConfirmArchive(false)}>{t('Cancel')}</SecondaryButton>
                         </div>
                       ) : (
-                        <SecondaryButton size="sm" onClick={() => setConfirmArchive(true)}>Archive organization</SecondaryButton>
+                        <SecondaryButton size="sm" onClick={() => setConfirmArchive(true)}>{t('Archive organization')}</SecondaryButton>
                       )}
                     </div>
                   </div>
                 </Card>
               )}
             </div>
-          ) : <PermissionDenied message="You do not have permission to manage enterprise settings" />
+          ) : <PermissionDenied message={t('You do not have permission to manage enterprise settings')} />
         )}
       </div>
     </div>

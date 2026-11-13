@@ -1,3 +1,4 @@
+import { t } from '../i18n/core';
 /**
  * One password rule for every place a password is chosen: sign-up, the Settings change and the
  * email reset. Sign-in never checks it, so an older account with a shorter password still gets in.
@@ -27,9 +28,9 @@ export const greetingName = (p: { first_name?: string | null; email?: string | n
   const first = (p?.first_name || '').trim();
   if (first) return first;
   const local = (p?.email || '').split('@')[0].split('+')[0].trim();
-  return local || 'there';
+  return local || t('there');
 };
 
 /** The message to show when a new password is too short, or null when it is long enough. */
 export const passwordProblem = (password: string): string | null =>
-  password.length < PASSWORD_MIN ? `Use at least ${PASSWORD_MIN} characters.` : null;
+  password.length < PASSWORD_MIN ? t('Use at least {n} characters.', { n: PASSWORD_MIN }) : null;

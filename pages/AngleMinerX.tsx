@@ -38,6 +38,8 @@ import { isFixtureRequested } from '../services/devFixtures';
 import { checkTokenBalance, canExport, TokenVerdict } from '../config/access';
 import { useScope } from '../context/ScopeContext';
 import { useRunGuard, IN_FLIGHT_NOTE } from '../components/useRunGuard';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
 
 // Platform keywords used ONLY to rescue results saved before `channel` existed (those records carry a
 // platform like "Meta"/"Email" and no channel). Anything unrecognised lands in "Other" and is still
@@ -68,6 +70,7 @@ const chip = (active: boolean, activeCls = 'bg-[#0B0B0B] text-white') =>
   `px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all ${active ? activeCls : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`;
 
 const AngleMinerX: React.FC = () => {
+  const { t } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const { memberships } = useScope();
   const run = useRunGuard();
@@ -97,8 +100,8 @@ const AngleMinerX: React.FC = () => {
   const [showUsageModal, setShowUsageModal] = useState(false);
   const [usageReason, setUsageReason] = useState<Exclude<TokenVerdict, 'ok'>>('exhausted');
 
-  const tones = ['Direct', 'Emotional', 'Authority', 'Urgent', 'Educational'];
-  const goals = ['Paid Ads', 'Organic Content', 'Sales Funnel', 'All'];
+  const tones = [msg('Direct'), msg('Emotional'), msg('Authority'), msg('Urgent'), msg('Educational')];
+  const goals = [msg('Paid Ads'), msg('Organic Content'), msg('Sales Funnel'), msg('All')];
 
   useEffect(() => {
     let timer: number;
@@ -138,20 +141,20 @@ const AngleMinerX: React.FC = () => {
   const handleRun = async () => {
     if (honeypotValue) {
       await SecurityEngine.handleHoneypotTrigger(profile);
-      setError("Security violation detected.");
+      setError(t('Security violation detected.'));
       return;
     }
 
     if (product.length < 20) {
-      setError("Provide a more detailed description to ensure high-quality strategic mining.");
+      setError(t('Provide a more detailed description to ensure high-quality strategic mining.'));
       return;
     }
     if (product.length > MAX_INPUT_CHARS) {
-      setError(`Description is too long (${product.length}/${MAX_INPUT_CHARS}). Please consolidate.`);
+      setError(t('Description is too long ({length}/{max}). Please consolidate.', { length: product.length, max: MAX_INPUT_CHARS }));
       return;
     }
     if (!target || !industry) {
-      setError("Please define Industry and Target Audience for context-aware analysis.");
+      setError(t('Please define Industry and Target Audience for context-aware analysis.'));
       return;
     }
 
@@ -159,7 +162,7 @@ const AngleMinerX: React.FC = () => {
     if (!checkTokenAvailability()) return;
 
     if (profile && profile.is_suspended) {
-      setError("Account operations suspended.");
+      setError(t('Account operations suspended.'));
       return;
     }
 
@@ -194,7 +197,7 @@ const AngleMinerX: React.FC = () => {
     } catch (err: any) {
       console.error(err);
       if (!run.isCurrent(token)) return;
-      setExecutionError(err.message || "The analysis was interrupted before it finished. No tokens were deducted.");
+      setExecutionError(err.message || t('The analysis was interrupted before it finished. No tokens were deducted.'));
     } finally {
       run.settle();
       if (run.isCurrent(token)) setLoading(false);
@@ -224,7 +227,7 @@ const AngleMinerX: React.FC = () => {
       if (user) await refreshProfile();
     } catch (err: any) {
       console.error(err);
-      setExecutionError(err.message || "We could not refine this angle. Please try again in a moment.");
+      setExecutionError(err.message || t('We could not refine this angle. Please try again in a moment.'));
       mark(false);
     }
   };
@@ -267,24 +270,24 @@ const AngleMinerX: React.FC = () => {
       <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
         <div className="min-w-0">
           <h3 className="text-xl font-bold text-[#0B0B0B] mb-2">{angle.title}</h3>
-          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{angle.type || 'Emotional'} angle</p>
+          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{t('{type} angle', { type: t(angle.type || 'Emotional') })}</p>
         </div>
         <IntelligenceIndicator score={angle.score} />
       </div>
 
       <div className="space-y-8">
         <div className="p-6 sm:p-8 bg-gray-50 rounded-2xl border border-gray-100">
-          <p className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest mb-4">Core hook</p>
+          <p className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest mb-4">{t('Core hook')}</p>
           <p className="text-lg font-bold text-[#0B0B0B] leading-relaxed">
             "{angle.improved || angle.hook}"
           </p>
           {angle.improved && (
-            <div className="mt-4"><Badge tone="green">Refined</Badge></div>
+            <div className="mt-4"><Badge tone="green">{t('Refined')}</Badge></div>
           )}
         </div>
 
         <div>
-          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4">Strategic rationale</p>
+          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-4">{t('Strategic rationale')}</p>
           <p className="text-sm font-medium text-gray-500 leading-relaxed">{angle.rational}</p>
         </div>
 
@@ -294,9 +297,9 @@ const AngleMinerX: React.FC = () => {
             disabled={angle.improving}
             className="text-[10px] font-bold text-[#E00000] hover:opacity-60 transition-opacity uppercase tracking-widest disabled:opacity-30"
           >
-            {angle.improving ? 'Refining…' : 'Refine angle'}
+            {angle.improving ? t('Refining…') : t('Refine angle')}
           </button>
-          <CopyButton text={angle.improved || angle.hook} label="Copy hook" className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] transition-colors uppercase tracking-widest" />
+          <CopyButton text={angle.improved || angle.hook} label={t('Copy hook')} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] transition-colors uppercase tracking-widest" />
         </div>
       </div>
     </Card>
@@ -319,20 +322,20 @@ const AngleMinerX: React.FC = () => {
       <div className="space-y-16">
         <AnimatedSection index={0}>
           <PageHeader
-            title="AngleMiner X: Psychological Profiling"
-            subtitle="Generate marketing angles and psychological hooks. Extract audience triggers to refine your messaging positioning before deployment."
+            title={t('AngleMiner X: Psychological Profiling')}
+            subtitle={t('Generate marketing angles and psychological hooks. Extract audience triggers to refine your messaging positioning before deployment.')}
           />
           <ExpectedOutcome
-            estimatedTime="30–60 seconds"
-            analyzes="Maps your product and audience to high-conversion psychological angles and platform-ready hooks."
-            outcomes={['Opportunity Angles', 'Emotional & Fear Angles', 'Differentiation Angles', 'Positioning Recommendations', 'Platform Hooks (Ads / Organic / Funnel)']}
+            estimatedTime={t('30–60 seconds')}
+            analyzes={t('Maps your product and audience to high-conversion psychological angles and platform-ready hooks.')}
+            outcomes={[t('Opportunity Angles'), t('Emotional & Fear Angles'), t('Differentiation Angles'), t('Positioning Recommendations'), t('Platform Hooks (Ads / Organic / Funnel)')]}
           />
         </AnimatedSection>
 
         <AnimatedSection index={1}>
           <Card className="shadow-2xl">
-            {isSuspended && <div className="mb-10"><ErrorMessage message="Your account is suspended. Analyses are disabled until an administrator restores access." /></div>}
-            {error && <div className="mb-10"><ErrorMessage message={error} action={{ label: "Dismiss", onClick: () => setError(null) }} /></div>}
+            {isSuspended && <div className="mb-10"><ErrorMessage message={t('Your account is suspended. Analyses are disabled until an administrator restores access.')} /></div>}
+            {error && <div className="mb-10"><ErrorMessage message={error} action={{ label: t('Dismiss'), onClick: () => setError(null) }} /></div>}
 
             {!isSuspended && (
               <form onSubmit={(e) => { e.preventDefault(); handleRun(); }}>
@@ -340,23 +343,23 @@ const AngleMinerX: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
                   <div className="md:col-span-2">
                     <Input
-                      label="Product name"
-                      placeholder="e.g. MarketBrain OS"
+                      label={t('Product name')}
+                      placeholder={t('e.g. MarketBrain OS')}
                       value={productName}
                       onChange={(e) => { setProductName(e.target.value); setError(null); }}
-                      hint={<FieldHint example="MarketBrain OS.">The name of what you’re selling.</FieldHint>}
+                      hint={<FieldHint example={t('MarketBrain OS.')}>{t('The name of what you’re selling.')}</FieldHint>}
                     />
                   </div>
                   <div className="md:col-span-2">
                     <Input
-                      label="Product / offer description"
-                      placeholder="Describe what you’re selling and why it matters…"
+                      label={t('Product / offer description')}
+                      placeholder={t('Describe what you’re selling and why it matters…')}
                       value={product}
                       onChange={(e) => { setProduct(e.target.value); setError(null); }}
                       multiline
                       hint={
                         <>
-                          <FieldHint example="A done-for-you content marketing subscription for busy founders.">What it does and the core benefit. The more specific, the sharper the angles.</FieldHint>
+                          <FieldHint example={t('A done-for-you content marketing subscription for busy founders.')}>{t('What it does and the core benefit. The more specific, the sharper the angles.')}</FieldHint>
                           <CharCounter value={product} max={MAX_INPUT_CHARS} />
                         </>
                       }
@@ -364,49 +367,49 @@ const AngleMinerX: React.FC = () => {
                   </div>
                   <div>
                     <Input
-                      label="Industry"
-                      placeholder="e.g. SaaS, E-commerce, Real Estate"
+                      label={t('Industry')}
+                      placeholder={t('e.g. SaaS, E-commerce, Real Estate')}
                       value={industry}
                       onChange={(e) => { setIndustry(e.target.value); setError(null); }}
-                      hint={<FieldHint example="B2B SaaS.">Your sector. It shapes language and proof.</FieldHint>}
+                      hint={<FieldHint example={t('B2B SaaS.')}>{t('Your sector. It shapes language and proof.')}</FieldHint>}
                     />
                   </div>
                   <div>
                     <Input
-                      label="Market"
-                      placeholder="e.g. North America SMBs, Gen-Z creators"
+                      label={t('Market')}
+                      placeholder={t('e.g. North America SMBs, Gen-Z creators')}
                       value={market}
                       onChange={(e) => { setMarket(e.target.value); setError(null); }}
-                      hint={<FieldHint example="North America SMBs.">The segment you’re targeting.</FieldHint>}
+                      hint={<FieldHint example={t('North America SMBs.')}>{t('The segment you’re targeting.')}</FieldHint>}
                     />
                   </div>
                   <div>
                     <Input
-                      label="Target audience"
-                      placeholder="Who is this for? Be specific."
+                      label={t('Target audience')}
+                      placeholder={t('Who is this for? Be specific.')}
                       value={target}
                       onChange={(e) => { setTarget(e.target.value); setError(null); }}
-                      hint={<FieldHint example="Solo founders running lean teams.">The exact person you’re speaking to.</FieldHint>}
+                      hint={<FieldHint example={t('Solo founders running lean teams.')}>{t('The exact person you’re speaking to.')}</FieldHint>}
                     />
                   </div>
 
                   <div className="mb-8">
-                    <p className="text-[11px] font-bold text-gray-500 mb-3 tracking-widest uppercase">Goal</p>
+                    <p className="text-[11px] font-bold text-gray-500 mb-3 tracking-widest uppercase">{t('Goal')}</p>
                     <div className="flex flex-wrap gap-2">
                       {goals.map(g => (
                         <button key={g} type="button" onClick={() => setGoal(g)} aria-pressed={goal === g} className={chip(goal === g)}>
-                          {g}
+                          {t(g)}
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div className="mb-8 md:col-span-2">
-                    <p className="text-[11px] font-bold text-gray-500 mb-3 tracking-widest uppercase">Tone profile</p>
+                    <p className="text-[11px] font-bold text-gray-500 mb-3 tracking-widest uppercase">{t('Tone profile')}</p>
                     <div className="flex flex-wrap gap-2">
-                      {tones.map(t => (
-                        <button key={t} type="button" onClick={() => handleToggleTone(t)} aria-pressed={selectedTones.includes(t)} className={chip(selectedTones.includes(t), 'bg-[#E00000] text-white shadow-md shadow-[#FF0000]/20')}>
-                          {t}
+                      {tones.map(tone => (
+                        <button key={tone} type="button" onClick={() => handleToggleTone(tone)} aria-pressed={selectedTones.includes(tone)} className={chip(selectedTones.includes(tone), 'bg-[#E00000] text-white shadow-md shadow-[#FF0000]/20')}>
+                          {t(tone)}
                         </button>
                       ))}
                     </div>
@@ -414,20 +417,20 @@ const AngleMinerX: React.FC = () => {
                 </div>
 
                 <div className="mb-10">
-                  <DisclosureToggle open={showAdvanced} onToggle={() => setShowAdvanced(v => !v)}>Advanced context (optional)</DisclosureToggle>
-                  <p className="mt-2 mb-6 text-[11px] font-medium text-gray-500 leading-relaxed pl-6">The more context you add, the sharper and more tailored the angles. All optional.</p>
+                  <DisclosureToggle open={showAdvanced} onToggle={() => setShowAdvanced(v => !v)}>{t('Advanced context (optional)')}</DisclosureToggle>
+                  <p className="mt-2 mb-6 text-[11px] font-medium text-gray-500 leading-relaxed pl-6">{t('The more context you add, the sharper and more tailored the angles. All optional.')}</p>
                   {showAdvanced && (
                     <div>
-                      <Input label="Competitors" placeholder="Who else competes for this attention?" value={competitors} onChange={(e) => setCompetitors(e.target.value)}
-                        hint={<FieldHint example="Asana, Monday, ClickUp.">Rivals to differentiate against.</FieldHint>} />
-                      <Input label="Buyer objections" placeholder="Why might they hesitate?" value={objections} onChange={(e) => setObjections(e.target.value)} multiline
-                        hint={<FieldHint example="“Too expensive”, “We already use X”.">Doubts the angles should defuse.</FieldHint>} />
-                      <Input label="Brand voice" placeholder="The tone to match" value={brandVoice} onChange={(e) => setBrandVoice(e.target.value)}
-                        hint={<FieldHint example="Confident, plain-spoken, a little playful.">How the copy should sound.</FieldHint>} />
-                      <Input label="Proof / credibility" placeholder="Results, stats, testimonials to lean on" value={proofPoints} onChange={(e) => setProofPoints(e.target.value)} multiline
-                        hint={<FieldHint example="“Used by 4,000 teams”, “2.3× ROI in 30 days”.">Evidence the angles can use.</FieldHint>} />
-                      <Input label="Price point" placeholder="e.g. $49/mo" value={pricePoint} onChange={(e) => setPricePoint(e.target.value)}
-                        hint={<FieldHint example="$49/mo, or $2k one-time.">Shapes how the value is framed.</FieldHint>} />
+                      <Input label={t('Competitors')} placeholder={t('Who else competes for this attention?')} value={competitors} onChange={(e) => setCompetitors(e.target.value)}
+                        hint={<FieldHint example={t('Asana, Monday, ClickUp.')}>{t('Rivals to differentiate against.')}</FieldHint>} />
+                      <Input label={t('Buyer objections')} placeholder={t('Why might they hesitate?')} value={objections} onChange={(e) => setObjections(e.target.value)} multiline
+                        hint={<FieldHint example={t('“Too expensive”, “We already use X”.')}>{t('Doubts the angles should defuse.')}</FieldHint>} />
+                      <Input label={t('Brand voice')} placeholder={t('The tone to match')} value={brandVoice} onChange={(e) => setBrandVoice(e.target.value)}
+                        hint={<FieldHint example={t('Confident, plain-spoken, a little playful.')}>{t('How the copy should sound.')}</FieldHint>} />
+                      <Input label={t('Proof / credibility')} placeholder={t('Results, stats, testimonials to lean on')} value={proofPoints} onChange={(e) => setProofPoints(e.target.value)} multiline
+                        hint={<FieldHint example={t('“Used by 4,000 teams”, “2.3× ROI in 30 days”.')}>{t('Evidence the angles can use.')}</FieldHint>} />
+                      <Input label={t('Price point')} placeholder={t('e.g. $49/mo')} value={pricePoint} onChange={(e) => setPricePoint(e.target.value)}
+                        hint={<FieldHint example={t('$49/mo, or $2k one-time.')}>{t('Shapes how the value is framed.')}</FieldHint>} />
                     </div>
                   )}
                 </div>
@@ -438,16 +441,16 @@ const AngleMinerX: React.FC = () => {
                     disabled={loading || run.inFlight || !product || !target || !industry || product.length > MAX_INPUT_CHARS}
                     className="w-full"
                   >
-                    {loading ? 'Generating angles…' : run.inFlight ? 'Finishing previous run…' : 'Generate angles'}
+                    {loading ? t('Generating angles…') : run.inFlight ? t('Finishing previous run…') : t('Generate angles')}
                   </PrimaryButton>
-                  {!loading && run.inFlight && <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed text-center">{IN_FLIGHT_NOTE}</p>}
+                  {!loading && run.inFlight && <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed text-center">{t(IN_FLIGHT_NOTE)}</p>}
                   <div className="flex justify-center">
                     <button
                       type="button"
                       onClick={handleReset}
                       className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors"
                     >
-                      Reset inputs
+                      {t('Reset inputs')}
                     </button>
                   </div>
                 </div>
@@ -456,7 +459,7 @@ const AngleMinerX: React.FC = () => {
           </Card>
         </AnimatedSection>
 
-        {loading && <LoadingState message="Analyzing your product and audience…" isTakingLong={isTakingLong} onCancel={() => { run.stopWaiting(); setLoading(false); }} />}
+        {loading && <LoadingState message={t('Analyzing your product and audience…')} isTakingLong={isTakingLong} onCancel={() => { run.stopWaiting(); setLoading(false); }} />}
 
         {executionError && isSystemBlockError(executionError) ? (
            <SystemBlockState message={executionError} />
@@ -471,8 +474,8 @@ const AngleMinerX: React.FC = () => {
         {!results && !loading && !executionError && (
           <EmptyState
             card
-            message="No angles yet"
-            submessage="Describe your product and target audience above to generate angles and hooks."
+            message={t('No angles yet')}
+            submessage={t('Describe your product and target audience above to generate angles and hooks.')}
           />
         )}
 
@@ -481,8 +484,8 @@ const AngleMinerX: React.FC = () => {
             <div className="flex flex-wrap justify-between items-end gap-4 mb-4">
               <SectionHeader
                 onDark
-                title="Strategic angles"
-                subtitle="Angles ranked by persuasive strength, grouped by psychological type."
+                title={t('Strategic angles')}
+                subtitle={t('Angles ranked by persuasive strength, grouped by psychological type.')}
                 className="mb-0"
               />
               <ExportControls
@@ -506,7 +509,7 @@ const AngleMinerX: React.FC = () => {
                 (() => {
                   const inType = (results.angles || []).filter(a => (a.type || 'Emotional') === activeTab);
                   if (inType.length === 0) {
-                    return <EmptyState card message={`No ${activeTab} angles for this input`} submessage="Try another angle type, or add more product context and run again." />;
+                    return <EmptyState card message={t('No {type} angles for this input', { type: t(activeTab) })} submessage={t('Try another angle type, or add more product context and run again.')} />;
                   }
                   return inType.map(a => renderAngleCard(a));
                 })()
@@ -516,7 +519,7 @@ const AngleMinerX: React.FC = () => {
                 const hooks = results.hooks || [];
                 const buckets = bucketHooks(hooks);
                 if (hooks.length === 0) {
-                  return <EmptyState card message="No hooks were generated for this input" submessage="Run the analysis again with a goal selected to get channel-specific hooks." />;
+                  return <EmptyState card message={t('No hooks were generated for this input')} submessage={t('Run the analysis again with a goal selected to get channel-specific hooks.')} />;
                 }
                 // "Other" only appears when something genuinely failed to classify, so a hook can never
                 // be silently dropped the way it was when every one was filtered out of all three columns.
@@ -525,22 +528,22 @@ const AngleMinerX: React.FC = () => {
                   <div className={`grid grid-cols-1 gap-8 ${columns.length > 3 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
                     {columns.map(channel => (
                       <div key={channel} className="space-y-6">
-                        <h4 className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest mb-4 text-center">{channel} hooks</h4>
+                        <h4 className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest mb-4 text-center">{t('{channel} hooks', { channel: t(channel) })}</h4>
                         {buckets[channel].length === 0 ? (
-                          <p className="text-gray-400 text-xs font-medium text-center py-4">No {channel.toLowerCase()} hooks for this input.</p>
+                          <p className="text-gray-400 text-xs font-medium text-center py-4">{t('No {channel} hooks for this input.', { channel: t(channel).toLowerCase() })}</p>
                         ) : buckets[channel].map((hook, i) => (
                           <Card key={i}>
                             <div className="space-y-6">
                               {hook.platform && <Badge tone="neutral">{hook.platform}</Badge>}
                               <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Short hook</p>
+                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">{t('Short hook')}</p>
                                 <p className="text-sm font-bold text-[#0B0B0B]">"{hook.short}"</p>
                               </div>
                               <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Expanded</p>
+                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">{t('Expanded')}</p>
                                 <p className="text-xs text-gray-500 leading-relaxed italic">"{hook.expanded}"</p>
                               </div>
-                              <CopyButton text={hook.short + "\n" + hook.expanded} label="Copy hook" className="text-[10px] font-bold text-[#E00000] hover:opacity-60 transition-opacity uppercase tracking-widest border-b border-[#FF0000]/10 pb-1" />
+                              <CopyButton text={hook.short + "\n" + hook.expanded} label={t('Copy hook')} className="text-[10px] font-bold text-[#E00000] hover:opacity-60 transition-opacity uppercase tracking-widest border-b border-[#FF0000]/10 pb-1" />
                             </div>
                           </Card>
                         ))}

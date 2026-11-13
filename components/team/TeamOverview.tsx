@@ -5,18 +5,21 @@ import { Workspace, WorkspaceMember, WorkspaceActivity } from '../../types';
 import { getWorkspaceMembers, getWorkspaceActivity, getAnalysesForScope, ToolAnalysisRecord } from '../../services/persistenceService';
 import { getToolMeta } from '../../config/toolConfigs';
 import { ROLE_LABELS } from '../../services/permissionService';
+import { useT } from '../../i18n/react';
+import { msg, formatDate } from '../../i18n/core';
 
 const roleTone = (role: string): 'red' | 'blue' | 'neutral' =>
   role === 'owner' ? 'red' : role === 'admin' ? 'blue' : 'neutral';
 
 const QUICK_ACTIONS = [
-  { label: 'New Analysis', tab: '__tools' },
-  { label: 'Invite Member', tab: 'members' },
-  { label: 'View Reports', tab: 'reports' },
-  { label: 'Workspace Settings', tab: 'settings' },
+  { label: msg('New Analysis'), tab: '__tools' },
+  { label: msg('Invite Member'), tab: 'members' },
+  { label: msg('View Reports'), tab: 'reports' },
+  { label: msg('Workspace Settings'), tab: 'settings' },
 ];
 
 const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string) => void }> = ({ workspace, onQuickAction }) => {
+  const { t } = useT();
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [activity, setActivity] = useState<WorkspaceActivity[]>([]);
   const [analyses, setAnalyses] = useState<ToolAnalysisRecord[]>([]);
@@ -35,7 +38,7 @@ const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string
       getAnalysesForScope('', { level: 'team', workspaceId: wid }),
     ])
       .then(([mem, act, an]) => { if (cancelled) return; setMembers(mem); setActivity(act); setAnalyses(an); })
-      .catch(() => { if (!cancelled) setError('We could not load the workspace overview. Please try again.'); })
+      .catch(() => { if (!cancelled) setError(t('We could not load the workspace overview. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspace.id, reloadTick]);
@@ -59,28 +62,28 @@ const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string
       </div>
     );
   }
-  if (error) return <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />;
+  if (error) return <ErrorMessage message={error} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />;
 
   return (
     <div className="space-y-10">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card><Stat label="Members" value={members.length} /></Card>
-        <Card><Stat label="Shared Analyses" value={analyses.length} /></Card>
-        <Card><Stat label="Plan" value="Team" /></Card>
-        <Card><Stat label="Status" value={workspace.status === 'active' ? 'Active' : 'Archived'} /></Card>
+        <Card><Stat label={t('Members')} value={members.length} /></Card>
+        <Card><Stat label={t('Shared Analyses')} value={analyses.length} /></Card>
+        <Card><Stat label={t('Plan')} value={t('Team')} /></Card>
+        <Card><Stat label={t('Status')} value={workspace.status === 'active' ? t('Active') : t('Archived')} /></Card>
       </div>
 
       {/* Quick actions */}
       <div className="flex flex-wrap items-center gap-3">
         {QUICK_ACTIONS.map(a => (
-          <SecondaryButton key={a.tab} tone="dark" size="sm" onClick={() => onQuickAction(a.tab)}>{a.label}</SecondaryButton>
+          <SecondaryButton key={a.tab} tone="dark" size="sm" onClick={() => onQuickAction(a.tab)}>{t(a.label)}</SecondaryButton>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card title="Recent Team Activity">
+        <Card title={t('Recent Team Activity')}>
           {activity.length === 0 ? (
-            <EmptyState message="No activity yet" submessage="Workspace events appear here as your team works." />
+            <EmptyState message={t('No activity yet')} submessage={t('Workspace events appear here as your team works.')} />
           ) : (
             <div className="space-y-3">
               {activity.map(ev => (
@@ -89,7 +92,7 @@ const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-700">{ev.summary}</p>
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">
-                      {ev.actor_name || 'Someone'} · {ev.created_at ? new Date(ev.created_at).toLocaleString() : ''}
+                      {ev.actor_name || t('Someone')} · {ev.created_at ? formatDate(ev.created_at, { dateStyle: 'medium', timeStyle: 'short' }) : ''}
                     </p>
                   </div>
                 </div>
@@ -98,10 +101,10 @@ const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string
           )}
         </Card>
 
-        <Card title="Team Intelligence">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Most-used tools</p>
+        <Card title={t('Team Intelligence')}>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t('Most-used tools')}</p>
           {topTools.length === 0 ? (
-            <p className="text-sm text-gray-500 font-medium mb-6">Run shared analyses to build team intelligence.</p>
+            <p className="text-sm text-gray-500 font-medium mb-6">{t('Run shared analyses to build team intelligence.')}</p>
           ) : (
             <div className="space-y-2 mb-6">
               {topTools.map(([mod, count]) => (
@@ -112,12 +115,12 @@ const TeamOverview: React.FC<{ workspace: Workspace; onQuickAction: (tab: string
               ))}
             </div>
           )}
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Most-active members</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t('Most-active members')}</p>
           <div className="space-y-2">
             {members.slice(0, 5).map(m => (
               <div key={m.id} className="flex items-center justify-between gap-4">
                 <span className="text-xs font-medium text-gray-600 truncate">{m.email}</span>
-                <Badge tone={roleTone(m.role)}>{ROLE_LABELS[m.role] || m.role}</Badge>
+                <Badge tone={roleTone(m.role)}>{t(ROLE_LABELS[m.role] || m.role)}</Badge>
               </div>
             ))}
           </div>

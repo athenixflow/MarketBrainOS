@@ -2,8 +2,11 @@ import React from 'react';
 import { PageHeader, Card, Stat, Skeleton } from '../components/UI';
 import { TokenStore } from '../components/TokenStore';
 import { useAuth } from '../context/AuthContext';
+import { useT } from '../i18n/react';
+import { formatNumber } from '../i18n/core';
 
 const TokenStorePage: React.FC = () => {
+  const { t } = useT();
   const { profile } = useAuth();
   const monthly = profile?.monthly_tokens ?? profile?.tokens ?? 0;
   const purchased = profile?.purchased_tokens ?? 0;
@@ -12,10 +15,10 @@ const TokenStorePage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Token Store"
+        title={t('Token Store')}
         subtitle={isFree
-          ? 'Token packs are available on Pro and higher. Purchased tokens never expire and are spent only after your plan allowance runs out.'
-          : 'Buy token packs to top up your balance. Purchased tokens never expire and are spent only after your monthly allowance runs out.'}
+          ? t('Token packs are available on Pro and higher. Purchased tokens never expire and are spent only after your plan allowance runs out.')
+          : t('Buy token packs to top up your balance. Purchased tokens never expire and are spent only after your monthly allowance runs out.')}
       />
       {/* The balance tiles wait on the auth profile; the pack list below is built from static pricing
           config and renders immediately. */}
@@ -23,9 +26,9 @@ const TokenStorePage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {profile ? (
             <>
-              <Stat label="Current balance" value={(monthly + purchased).toLocaleString()} />
-              <Stat label={isFree ? 'Free allowance' : 'Monthly allowance'} value={monthly.toLocaleString()} />
-              <Stat label="Purchased (never expire)" value={purchased.toLocaleString()} />
+              <Stat label={t('Current balance')} value={formatNumber(monthly + purchased)} />
+              <Stat label={isFree ? t('Free allowance') : t('Monthly allowance')} value={formatNumber(monthly)} />
+              <Stat label={t('Purchased (never expire)')} value={formatNumber(purchased)} />
             </>
           ) : (
             <>

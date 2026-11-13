@@ -21,6 +21,8 @@ import { NAV_SUITES, TOOL_CONFIG_LIST, TOOL_COUNT, getToolMeta } from '../config
 import { greetingName } from '../config/auth';
 import { canSeeFeature, tierAtLeast, isPaidTier } from '../config/access';
 import { PLAN_META } from '../config/pricingConfig';
+import { useT } from '../i18n/react';
+import { msg, formatDate } from '../i18n/core';
 
 // Resolve a server module key to a friendly tool label (covers generic + bespoke modules).
 const moduleLabel = (m: string): string =>
@@ -32,6 +34,7 @@ const inlineLink = 'text-[10px] font-bold text-[#E00000] uppercase tracking-wide
 const quietAction = 'text-[10px] font-bold text-gray-400 hover:text-white uppercase tracking-widest transition-colors';
 
 const Dashboard: React.FC = () => {
+  const { t, tp } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const { scope, memberships } = useScope();
   const navigate = useNavigate();
@@ -68,7 +71,7 @@ const Dashboard: React.FC = () => {
       })
       .catch((e) => {
         console.error(e);
-        if (active) setLoadError('We could not load your dashboard data. Please try again.');
+        if (active) setLoadError(msg('We could not load your dashboard data. Please try again.'));
       })
       .finally(() => { if (active) setLoadingData(false); });
     return () => { active = false; };
@@ -116,14 +119,14 @@ const Dashboard: React.FC = () => {
 
   const recentActivity = useMemo(() => {
     const items: { kind: string; label: string; ts: number }[] = [];
-    analyses.slice(0, 6).forEach(a => items.push({ kind: 'Analysis', label: moduleLabel(a.module), ts: new Date(a.timestamp || 0).getTime() }));
-    reports.slice(0, 6).forEach(r => items.push({ kind: 'Report', label: r.title || 'Report', ts: r.created_at ? new Date(r.created_at).getTime() : 0 }));
+    analyses.slice(0, 6).forEach(a => items.push({ kind: msg('Analysis'), label: moduleLabel(a.module), ts: new Date(a.timestamp || 0).getTime() }));
+    reports.slice(0, 6).forEach(r => items.push({ kind: msg('Report'), label: r.title || msg('Report'), ts: r.created_at ? new Date(r.created_at).getTime() : 0 }));
     return items.sort((a, b) => b.ts - a.ts).slice(0, 6);
   }, [analyses, reports]);
 
   const displayName = greetingName(profile);
   const tier = profile?.tier || 'free';
-  const tierLabel = PLAN_META[tier]?.name || tier;
+  const tierLabel = t(PLAN_META[tier]?.name || tier);
   const tokens = profile?.tokens ?? 0;
   const hasData = analyses.length > 0 || reports.length > 0;
 
@@ -137,27 +140,27 @@ const Dashboard: React.FC = () => {
       (scope.level === 'team' && x.family === 'workspace' && x.containerId === scope.workspaceId) ||
       (scope.level === 'enterprise' && x.family === 'enterprise' && x.containerId === scope.enterpriseId) ||
       (scope.level === 'client' && x.family === 'agency' && x.containerId === scope.agencyId));
-    const name = m?.name || 'Workspace';
-    return scope.level === 'client' ? `${name} (client)` : name;
+    const name = m?.name || t('Workspace');
+    return scope.level === 'client' ? t('{name} (client)', { name }) : name;
   })();
 
   // Next collaboration tier the account has NOT unlocked yet, shown as an upsell card.
   const lockedFeature =
-    !canSeeFeature('teamWorkspace', accessCtx) ? { title: 'Team Workspace', planLabel: 'Team', description: 'Unlock shared workspaces, member roles, and team analytics to collaborate on intelligence.' }
-    : !canSeeFeature('agencyHub', accessCtx) ? { title: 'Agency Hub', planLabel: 'Agency', description: 'Manage multiple clients with isolated workspaces, assignments, and per-client reporting.' }
-    : !canSeeFeature('enterpriseSuite', accessCtx) ? { title: 'Enterprise Suite', planLabel: 'Enterprise', description: 'Aggregate organization-wide intelligence with health scores, forecasts, and executive briefings.' }
+    !canSeeFeature('teamWorkspace', accessCtx) ? { title: t('Team Workspace'), planLabel: t('Team'), description: t('Unlock shared workspaces, member roles, and team analytics to collaborate on intelligence.') }
+    : !canSeeFeature('agencyHub', accessCtx) ? { title: t('Agency Hub'), planLabel: t('Agency'), description: t('Manage multiple clients with isolated workspaces, assignments, and per-client reporting.') }
+    : !canSeeFeature('enterpriseSuite', accessCtx) ? { title: t('Enterprise Suite'), planLabel: t('Enterprise'), description: t('Aggregate organization-wide intelligence with health scores, forecasts, and executive briefings.') }
     : null;
 
   const scrollToTools = () => document.getElementById('tools-section')?.scrollIntoView({ behavior: 'smooth' });
 
   // Gated quick actions (hidden = hidden everywhere; same access context as the sidebar).
   const quickActions: { label: string; onClick?: () => void; to?: string; primary?: boolean }[] = [
-    { label: 'Run new analysis', onClick: scrollToTools, primary: true },
-    { label: 'View history', to: '/history' },
-    { label: 'Open reports', to: '/reports' },
+    { label: t('Run new analysis'), onClick: scrollToTools, primary: true },
+    { label: t('View history'), to: '/history' },
+    { label: t('Open reports'), to: '/reports' },
     /* Packs are bought through checkout on the store; the server credits them from the payment webhook. */
-    ...(isPaidTier(tier) ? [{ label: 'Buy tokens', to: '/store' }] : []),
-    ...(!tierAtLeast(tier, 'team') ? [{ label: 'Upgrade plan', to: '/pricing' }] : []),
+    ...(isPaidTier(tier) ? [{ label: t('Buy tokens'), to: '/store' }] : []),
+    ...(!tierAtLeast(tier, 'team') ? [{ label: t('Upgrade plan'), to: '/pricing' }] : []),
   ];
 
   const insightGrid = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
@@ -178,30 +181,30 @@ const Dashboard: React.FC = () => {
         {/* ===================== ROW 1: WELCOME ===================== */}
         <AnimatedSection index={0}>
           <PageHeader
-            title={`Welcome back, ${displayName}`}
-            subtitle="Track your activity, surface insights, and launch your next analysis."
+            title={t('Welcome back, {name}', { name: displayName })}
+            subtitle={t('Track your activity, surface insights, and launch your next analysis.')}
           />
 
           {loadError && (
-            <ErrorMessage message={loadError} action={{ label: 'Retry', onClick: retryLoad }} className="mb-8" />
+            <ErrorMessage message={t(loadError)} action={{ label: t('Retry'), onClick: retryLoad }} className="mb-8" />
           )}
 
           <Card dark className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-8">
             <div className="flex flex-wrap items-center gap-x-12 gap-y-6">
               <Stat
                 tone="dark"
-                label="Account plan"
+                label={t('Account plan')}
                 value={
                   <span className="inline-flex items-center gap-3">
                     {tierLabel}
-                    {tier !== 'free' && <Badge tone="red">Active</Badge>}
+                    {tier !== 'free' && <Badge tone="red">{t('Active')}</Badge>}
                   </span>
                 }
-                sub={scopeName ? <span className="block max-w-[220px] truncate" title={scopeName}>Viewing {scopeName}</span> : undefined}
+                sub={scopeName ? <span className="block max-w-[220px] truncate" title={scopeName}>{t('Viewing {name}', { name: scopeName })}</span> : undefined}
               />
               <Stat
                 tone="dark"
-                label="Token balance"
+                label={t('Token balance')}
                 value={<span className={tokens === 0 ? 'text-red-500' : undefined}>{tokens}</span>}
               />
               <div className="hidden sm:flex gap-12">
@@ -212,8 +215,8 @@ const Dashboard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <Stat tone="dark" label="Analyses" value={analyses.length} />
-                    <Stat tone="dark" label="Reports" value={reports.length} />
+                    <Stat tone="dark" label={t('Analyses')} value={analyses.length} />
+                    <Stat tone="dark" label={t('Reports')} value={reports.length} />
                   </>
                 )}
               </div>
@@ -229,15 +232,15 @@ const Dashboard: React.FC = () => {
           </Card>
 
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
-            <button onClick={() => setShowHistory(true)} className={quietAction}>View usage history</button>
-            {isPaidTier(tier) && <button onClick={() => setShowReceipts(true)} className={quietAction}>View receipts</button>}
-            <button onClick={handleReplayTour} className={quietAction}>Replay tour</button>
+            <button onClick={() => setShowHistory(true)} className={quietAction}>{t('View usage history')}</button>
+            {isPaidTier(tier) && <button onClick={() => setShowReceipts(true)} className={quietAction}>{t('View receipts')}</button>}
+            <button onClick={handleReplayTour} className={quietAction}>{t('Replay tour')}</button>
           </div>
         </AnimatedSection>
 
         {/* ===================== ROW 2: AI INSIGHTS ===================== */}
         <AnimatedSection as="section" index={1}>
-          <SectionLabel>AI insights</SectionLabel>
+          <SectionLabel>{t('AI insights')}</SectionLabel>
           {loadingData ? (
             <div className={insightGrid} aria-busy="true">
               {[0, 1, 2].map((i) => (
@@ -251,38 +254,38 @@ const Dashboard: React.FC = () => {
           ) : hasData ? (
             <div className={insightGrid}>
               <Card accent>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Most active tool</p>
-                <p className="text-xl font-bold text-[#0B0B0B] tracking-tight">{metrics.topLabel || 'None yet'}</p>
-                <p className="text-[11px] text-gray-500 mt-2 font-medium">Your most-used analysis so far.</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">{t('Most active tool')}</p>
+                <p className="text-xl font-bold text-[#0B0B0B] tracking-tight">{metrics.topLabel ? t(metrics.topLabel) : t('None yet')}</p>
+                <p className="text-[11px] text-gray-500 mt-2 font-medium">{t('Your most-used analysis so far.')}</p>
               </Card>
               <Card>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Recommended next</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">{t('Recommended next')}</p>
                 {metrics.recommended ? (
-                  <Link to={`/${metrics.recommended.slug}`} className="text-xl font-bold text-[#0B0B0B] tracking-tight hover:text-[#FF0000] transition-colors">{metrics.recommended.navLabel}</Link>
-                ) : <p className="text-xl font-bold text-[#0B0B0B]">None yet</p>}
-                <p className="text-[11px] text-gray-500 mt-2 font-medium">Pairs well with your recent work.</p>
+                  <Link to={`/${metrics.recommended.slug}`} className="text-xl font-bold text-[#0B0B0B] tracking-tight hover:text-[#FF0000] transition-colors">{t(metrics.recommended.navLabel)}</Link>
+                ) : <p className="text-xl font-bold text-[#0B0B0B]">{t('None yet')}</p>}
+                <p className="text-[11px] text-gray-500 mt-2 font-medium">{t('Pairs well with your recent work.')}</p>
               </Card>
               <Card>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Unused opportunity</p>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">{t('Unused opportunity')}</p>
                 {metrics.unusedTool ? (
-                  <Link to={`/${metrics.unusedTool.slug}`} className="text-xl font-bold text-[#0B0B0B] tracking-tight hover:text-[#FF0000] transition-colors">{metrics.unusedTool.navLabel}</Link>
-                ) : <p className="text-xl font-bold text-[#0B0B0B]">All tools explored</p>}
-                <p className="text-[11px] text-gray-500 mt-2 font-medium">A tool you have not tried yet.</p>
+                  <Link to={`/${metrics.unusedTool.slug}`} className="text-xl font-bold text-[#0B0B0B] tracking-tight hover:text-[#FF0000] transition-colors">{t(metrics.unusedTool.navLabel)}</Link>
+                ) : <p className="text-xl font-bold text-[#0B0B0B]">{t('All tools explored')}</p>}
+                <p className="text-[11px] text-gray-500 mt-2 font-medium">{t('A tool you have not tried yet.')}</p>
               </Card>
             </div>
           ) : (
             <EmptyState
               card
-              message="Run your first analysis to start building your business profile"
-              submessage="As you use the tools, this space fills with personalized recommendations and next steps."
-              action={<button onClick={scrollToTools} className={inlineLink}>Browse tools →</button>}
+              message={t('Run your first analysis to start building your business profile')}
+              submessage={t('As you use the tools, this space fills with personalized recommendations and next steps.')}
+              action={<button onClick={scrollToTools} className={inlineLink}>{t('Browse tools →')}</button>}
             />
           )}
         </AnimatedSection>
 
         {/* ===================== ROW 3: PERFORMANCE METRICS ===================== */}
         <AnimatedSection as="section" index={2}>
-          <SectionLabel>Performance metrics</SectionLabel>
+          <SectionLabel>{t('Performance metrics')}</SectionLabel>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-busy={loadingData || undefined}>
             {loadingData ? (
               [0, 1, 2, 3].map((i) => (
@@ -293,10 +296,10 @@ const Dashboard: React.FC = () => {
               ))
             ) : (
               <>
-                <Card><Stat label="Analyses generated" value={analyses.length} /></Card>
-                <Card><Stat label="Reports generated" value={reports.length} /></Card>
-                <Card><Stat label="Tokens used" value={metrics.tokensUsed} /></Card>
-                <Card><Stat label="Insights generated" value={metrics.insightsGenerated} /></Card>
+                <Card><Stat label={t('Analyses generated')} value={analyses.length} /></Card>
+                <Card><Stat label={t('Reports generated')} value={reports.length} /></Card>
+                <Card><Stat label={t('Tokens used')} value={metrics.tokensUsed} /></Card>
+                <Card><Stat label={t('Insights generated')} value={metrics.insightsGenerated} /></Card>
               </>
             )}
           </div>
@@ -304,9 +307,9 @@ const Dashboard: React.FC = () => {
 
         {/* ===================== ROW 4: BI SUMMARY ===================== */}
         <AnimatedSection as="section" index={3}>
-          <SectionLabel>Business intelligence summary</SectionLabel>
+          <SectionLabel>{t('Business intelligence summary')}</SectionLabel>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card title="Most used tools">
+            <Card title={t('Most used tools')}>
               {loadingData ? (
                 <div className="space-y-5" aria-busy="true">
                   {[0, 1, 2].map((i) => (
@@ -317,7 +320,7 @@ const Dashboard: React.FC = () => {
                   ))}
                 </div>
               ) : metrics.mostUsed.length === 0 ? (
-                <EmptyState message="No tool usage yet" submessage="Run any analysis and your most used tools will show up here." />
+                <EmptyState message={t('No tool usage yet')} submessage={t('Run any analysis and your most used tools will show up here.')} />
               ) : (
                 <div className="space-y-4">
                   {metrics.mostUsed.slice(0, 5).map((m) => {
@@ -325,7 +328,7 @@ const Dashboard: React.FC = () => {
                     return (
                       <div key={m.module}>
                         <div className="flex justify-between gap-4 text-xs font-bold text-[#0B0B0B] mb-1.5">
-                          <span className="truncate">{m.label}</span><span className="text-gray-500 tabular-nums shrink-0">{m.count}</span>
+                          <span className="truncate">{t(m.label)}</span><span className="text-gray-500 tabular-nums shrink-0">{m.count}</span>
                         </div>
                         <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
                           <div className="h-full bg-[#FF0000] rounded-full" style={{ width: `${pct}%` }} />
@@ -336,7 +339,7 @@ const Dashboard: React.FC = () => {
                 </div>
               )}
             </Card>
-            <Card title="Recent recommendations">
+            <Card title={t('Recent recommendations')}>
               {loadingData ? (
                 <div className="space-y-4" aria-busy="true">
                   {[0, 1, 2].map((i) => <Skeleton key={i} className="h-4 w-full" />)}
@@ -350,7 +353,7 @@ const Dashboard: React.FC = () => {
                   ))}
                 </ul>
               ) : (
-                <EmptyState message="No recommendations yet" submessage="Recommendations from your analyses will appear here." />
+                <EmptyState message={t('No recommendations yet')} submessage={t('Recommendations from your analyses will appear here.')} />
               )}
             </Card>
           </div>
@@ -358,7 +361,7 @@ const Dashboard: React.FC = () => {
 
         {/* ===================== ROW 5: RECENT ACTIVITY ===================== */}
         <AnimatedSection as="section" index={4}>
-          <SectionLabel>Recent activity</SectionLabel>
+          <SectionLabel>{t('Recent activity')}</SectionLabel>
           <Card>
             {loadingData ? (
               <div className="space-y-4" aria-busy="true">
@@ -366,19 +369,19 @@ const Dashboard: React.FC = () => {
               </div>
             ) : recentActivity.length === 0 ? (
               <EmptyState
-                message="No activity yet"
-                submessage="Your latest analyses and reports will show up here as you work."
-                action={<button onClick={scrollToTools} className={inlineLink}>Browse tools →</button>}
+                message={t('No activity yet')}
+                submessage={t('Your latest analyses and reports will show up here as you work.')}
+                action={<button onClick={scrollToTools} className={inlineLink}>{t('Browse tools →')}</button>}
               />
             ) : (
               <div className="divide-y divide-gray-100">
                 {recentActivity.map((a, i) => (
                   <div key={i} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                     <div className="flex items-center gap-4 min-w-0">
-                      <Badge tone="neutral">{a.kind}</Badge>
-                      <span className="text-sm font-bold text-[#0B0B0B] truncate">{a.label}</span>
+                      <Badge tone="neutral">{t(a.kind)}</Badge>
+                      <span className="text-sm font-bold text-[#0B0B0B] truncate">{t(a.label)}</span>
                     </div>
-                    <span className="text-[11px] font-medium text-gray-500 tabular-nums shrink-0">{a.ts ? new Date(a.ts).toLocaleDateString() : ''}</span>
+                    <span className="text-[11px] font-medium text-gray-500 tabular-nums shrink-0">{a.ts ? formatDate(a.ts) : ''}</span>
                   </div>
                 ))}
               </div>
@@ -398,13 +401,13 @@ const Dashboard: React.FC = () => {
 
         {/* ===================== ANALYSIS TOOLS ===================== */}
         <AnimatedSection as="section" index={6} id="tools-section" className="space-y-12 scroll-mt-8">
-          <SectionLabel action={<span className="text-[11px] font-bold text-gray-400 tabular-nums">{TOOL_COUNT} tools</span>}>
-            Analysis tools
+          <SectionLabel action={<span className="text-[11px] font-bold text-gray-400 tabular-nums">{tp('{n} tool', '{n} tools', TOOL_COUNT)}</span>}>
+            {t('Analysis tools')}
           </SectionLabel>
           {NAV_SUITES.map((group, gi) => (
             <div key={group.suite}>
-              <SectionLabel action={<span className="text-[11px] font-bold text-gray-400 tabular-nums">{group.items.length} {group.items.length === 1 ? 'tool' : 'tools'}</span>}>
-                {group.suite}
+              <SectionLabel action={<span className="text-[11px] font-bold text-gray-400 tabular-nums">{tp('{n} tool', '{n} tools', group.items.length)}</span>}>
+                {t(group.suite)}
               </SectionLabel>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {group.items.map((tool, ti) => (
@@ -414,14 +417,14 @@ const Dashboard: React.FC = () => {
                         {/* Wraps: at a 1024px laptop a long title ("Audience Intelligence") left no room and
                             pushed the token badge past the card edge. Now the badge drops under the title. */}
                         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 mb-4">
-                          <h3 className="min-w-0 break-words text-2xl font-bold text-[#0B0B0B] tracking-tight group-hover:text-[#FF0000] transition-colors duration-500">{tool.label}</h3>
+                          <h3 className="min-w-0 break-words text-2xl font-bold text-[#0B0B0B] tracking-tight group-hover:text-[#FF0000] transition-colors duration-500">{t(tool.label)}</h3>
                           {typeof tool.cost === 'number' && (
-                            <Badge tone="neutral" className="shrink-0 mt-1 tabular-nums">{tool.cost} {tool.cost === 1 ? 'token' : 'tokens'}</Badge>
+                            <Badge tone="neutral" className="shrink-0 mt-1 tabular-nums">{tp('{n} token', '{n} tokens', tool.cost)}</Badge>
                           )}
                         </div>
-                        <p className="text-gray-500 font-medium leading-relaxed mb-8">{tool.description}</p>
+                        <p className="text-gray-500 font-medium leading-relaxed mb-8">{tool.description ? t(tool.description) : ''}</p>
                       </div>
-                      <PrimaryButton to={tool.path} size="sm" className="w-full">Open tool</PrimaryButton>
+                      <PrimaryButton to={tool.path} size="sm" className="w-full">{t('Open tool')}</PrimaryButton>
                     </div>
                   </Card>
                 ))}

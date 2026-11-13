@@ -6,6 +6,7 @@
 // input type + autoComplete so password managers and browser autofill work.
 import React, { useId, useState } from 'react';
 import { PASSWORD_MIN } from '../../config/auth';
+import { useT, T } from '../../i18n/react';
 
 const FIELD_BASE =
   'w-full bg-white border rounded-2xl px-4 py-3.5 text-base text-[#0B0B0B] placeholder:text-gray-500 outline-none transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
@@ -23,6 +24,7 @@ export const AuthField: React.FC<{
   action?: React.ReactNode;
   autoFocus?: boolean;
 }> = ({ label, type = 'text', value, onChange, placeholder, autoComplete, disabled, error, action, autoFocus }) => {
+  const { t } = useT();
   const id = useId();
   const [reveal, setReveal] = useState(false);
   const isPassword = type === 'password';
@@ -60,7 +62,7 @@ export const AuthField: React.FC<{
           <button
             type="button"
             onClick={() => setReveal((s) => !s)}
-            aria-label={reveal ? 'Hide password' : 'Show password'}
+            aria-label={reveal ? t('Hide password') : t('Show password')}
             className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-xl text-gray-500 hover:text-[#0B0B0B] hover:bg-gray-50 transition-colors"
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5">
@@ -88,6 +90,7 @@ export const AuthField: React.FC<{
 
 /** Four-segment strength meter. Shown only once the user starts typing a new password. */
 export const PasswordStrength: React.FC<{ password: string }> = ({ password }) => {
+  const { t } = useT();
   if (!password) return null;
   const score = Math.min(
     4,
@@ -97,7 +100,7 @@ export const PasswordStrength: React.FC<{ password: string }> = ({ password }) =
       (/[^A-Za-z0-9]/.test(password) ? 1 : 0),
   );
   const weak = password.length < PASSWORD_MIN;
-  const label = weak ? 'Too short' : ['', 'Weak', 'Fair', 'Good', 'Strong'][score];
+  const label = weak ? t('Too short') : [t('strength|None'), t('Weak'), t('Fair'), t('Good'), t('Strong')][score];
   const tone = weak || score <= 1 ? 'bg-red-400' : score === 2 ? 'bg-amber-400' : 'bg-green-500';
 
   return (
@@ -108,7 +111,7 @@ export const PasswordStrength: React.FC<{ password: string }> = ({ password }) =
         ))}
       </div>
       <p className="mt-2 text-[12px] font-medium text-gray-500">
-        Password strength: <span className="text-[#0B0B0B] font-bold">{label}</span>
+        <T k="Password strength: {label}" label={<span className="text-[#0B0B0B] font-bold">{label}</span>} />
       </p>
     </div>
   );
@@ -149,10 +152,13 @@ export const GoogleButton: React.FC<{ onClick: () => void; disabled?: boolean; l
 );
 
 /** Labelled hairline divider used between the provider button and the email form. */
-export const OrDivider: React.FC<{ label?: string }> = ({ label = 'or' }) => (
+export const OrDivider: React.FC<{ label?: string }> = ({ label }) => {
+  const { t } = useT();
+  return (
   <div className="relative flex items-center py-6">
     <div className="flex-grow border-t border-gray-200" />
-    <span className="flex-shrink-0 mx-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest">{label}</span>
+    <span className="flex-shrink-0 mx-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest">{label ?? t('or')}</span>
     <div className="flex-grow border-t border-gray-200" />
   </div>
-);
+  );
+};

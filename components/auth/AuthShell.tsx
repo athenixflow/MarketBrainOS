@@ -10,20 +10,22 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useT } from '../../i18n/react';
+import { msg } from '../../i18n/core';
 
 // Honest product claims, drawn from the real feature set and free-plan behaviour.
 const VALUE_POINTS = [
   {
-    title: 'Fourteen analysis tools',
-    body: 'Audience, market, messaging, campaign, offer, and conversion intelligence in one place.',
+    title: msg('Fourteen analysis tools'),
+    body: msg('Audience, market, messaging, campaign, offer, and conversion intelligence in one place.'),
   },
   {
-    title: 'Results you can compare',
-    body: 'Every analysis returns the same rigorous structure, so you can act on it instead of decoding it.',
+    title: msg('Results you can compare'),
+    body: msg('Every analysis returns the same rigorous structure, so you can act on it instead of decoding it.'),
   },
   {
-    title: 'Start free',
-    body: 'The Free plan includes a token allowance to try every tool. No card required to begin.',
+    title: msg('Start free'),
+    body: msg('The Free plan includes a token allowance to try every tool. No card required to begin.'),
   },
 ];
 
@@ -50,6 +52,7 @@ const AuthShell: React.FC<{
   /** Optional row pinned under the form (sign-in / sign-up switch). */
   footer?: React.ReactNode;
 }> = ({ title, subtitle, children, footer }) => {
+  const { t } = useT();
   const reduce = useReducedMotion();
   const year = new Date().getFullYear();
 
@@ -80,15 +83,15 @@ const AuthShell: React.FC<{
             {...rise(0.12)}
             className="text-4xl xl:text-[2.75rem] font-black text-white tracking-tight leading-[1.1] mb-12"
           >
-            Decisions, pressure-tested before you spend.
+            {t('Decisions, pressure-tested before you spend.')}
           </motion.h2>
 
           <ul className="space-y-8">
             {VALUE_POINTS.map((p, i) => (
               <motion.li key={p.title} {...rise(0.2 + i * 0.08)}>
                 <div className="w-8 h-[2px] bg-[#FF0000] rounded-full mb-4" />
-                <h3 className="text-white font-bold text-[15px] mb-2">{p.title}</h3>
-                <p className="text-sm text-gray-400 leading-relaxed">{p.body}</p>
+                <h3 className="text-white font-bold text-[15px] mb-2">{t(p.title)}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed">{t(p.body)}</p>
               </motion.li>
             ))}
           </ul>
@@ -99,8 +102,8 @@ const AuthShell: React.FC<{
           className="relative flex items-center gap-6 text-[11px] font-bold uppercase tracking-widest text-gray-400"
         >
           <span>&copy; {year} MarketBrain OS</span>
-          <Link to="/privacy" className="hover:text-gray-300 transition-colors">Privacy</Link>
-          <Link to="/terms" className="hover:text-gray-300 transition-colors">Terms</Link>
+          <Link to="/privacy" className="hover:text-gray-300 transition-colors">{t('Privacy')}</Link>
+          <Link to="/terms" className="hover:text-gray-300 transition-colors">{t('Terms')}</Link>
         </motion.div>
       </aside>
 
@@ -132,8 +135,8 @@ const AuthShell: React.FC<{
         <div className="lg:hidden px-6 pb-8 sm:px-10">
           <div className="w-full max-w-[420px] mx-auto flex items-center gap-5 text-[10px] font-bold uppercase tracking-widest text-gray-500">
             <span>&copy; {year} MarketBrain OS</span>
-            <Link to="/privacy" className="hover:text-[#0B0B0B] transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-[#0B0B0B] transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-[#0B0B0B] transition-colors">{t('Privacy')}</Link>
+            <Link to="/terms" className="hover:text-[#0B0B0B] transition-colors">{t('Terms')}</Link>
           </div>
         </div>
       </section>

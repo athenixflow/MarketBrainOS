@@ -12,10 +12,13 @@ import { BillingStatus, callManageBilling, canPay, fetchBillingStatus, formatPri
 import { paymentView } from '../services/payments';
 import { checkoutReturn, isPassRenewal, renewPassLabel } from '../services/planActions';
 import { track } from '../services/analytics';
+import { useT } from '../i18n/react';
+import { msg, formatDate, formatNumber } from '../i18n/core';
 
-const LOAD_ERROR = 'We could not load your billing history. Please try again.';
+const LOAD_ERROR = msg('We could not load your billing history. Please try again.');
 
 const BillingCenter: React.FC = () => {
+  const { t, tp } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,12 +63,12 @@ const BillingCenter: React.FC = () => {
     setError(null);
     getUserPaymentHistory(user.uid)
       .then(setPayments)
-      .catch(() => setError(LOAD_ERROR))
+      .catch(() => setError(t(LOAD_ERROR)))
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [user]);
 
-  if (!profile) return <LoadingState message="Loading your billing" />;
+  if (!profile) return <LoadingState message={t('Loading your billing')} />;
   const tier = (profile.tier as Tier) || 'free';
   const isFree = tier === 'free';
   const monthly = profile.monthly_tokens ?? profile.tokens ?? 0;
@@ -74,17 +77,17 @@ const BillingCenter: React.FC = () => {
   const isPass = !isFree && profile.billing_mode === 'pass';
   // The Free plan never renews: its allowance is a one-time balance.
   const renews = isFree
-    ? 'Never'
+    ? t('Never')
     : isPass
-      ? (profile.pass_expires_at ? new Date(profile.pass_expires_at).toLocaleDateString() : 'Not set')
-      : profile.plan_renews_at ? new Date(profile.plan_renews_at).toLocaleDateString() : 'Not set';
-  const planName = PLAN_META[tier]?.name || tier;
+      ? (profile.pass_expires_at ? formatDate(profile.pass_expires_at, { year: 'numeric', month: 'numeric', day: 'numeric' }) : t('Not set'))
+      : profile.plan_renews_at ? formatDate(profile.plan_renews_at, { year: 'numeric', month: 'numeric', day: 'numeric' }) : t('Not set');
+  const planName = t(PLAN_META[tier]?.name || tier);
   const price = DEFAULT_PRICING_CONFIG.plans[tier]?.price ?? 0;
   const priceNgn = DEFAULT_PRICING_CONFIG.plans[tier]?.priceNgn;
   /* Amount and cadence are set apart: "₦120,000/30 days" in stat type is wider than a column and
      has nowhere to wrap, so the cadence rides small beside the figure. */
   const priceAmount = isFree ? '$0' : isPass && priceNgn ? formatPrice(priceNgn, 'NGN') : `$${price}`;
-  const priceCadence = isFree ? '' : isPass && priceNgn ? '/30 days' : '/mo';
+  const priceCadence = isFree ? '' : isPass && priceNgn ? t('/30 days') : t('/mo');
   const canRenew = isPassRenewal(profile, tier, 'NGN') && canPay(billing, profile.role);
   const renew = async () => {
     setRenewing(true); setRenewError(null);
@@ -93,7 +96,7 @@ const BillingCenter: React.FC = () => {
       await startCheckout('pass', tier, 'NGN');
     } catch (e: any) {
       // The callable writes its refusals for customers: shown as they are.
-      setRenewError(e?.message || 'Checkout could not be started.');
+      setRenewError(e?.message || t('Checkout could not be started.'));
     } finally { setRenewing(false); }
   };
   /* A failed dollar payment is told "Update your card from Billing": this is that action, the same
@@ -105,7 +108,7 @@ const BillingCenter: React.FC = () => {
       const r = await callManageBilling('portal');
       if (r.url) window.location.assign(r.url);
     } catch (e: any) {
-      setRenewError(e?.message || 'The card page could not be opened.');
+      setRenewError(e?.message || t('The card page could not be opened.'));
     } finally { setOpeningPortal(false); }
   };
   const views = payments.map((p) => ({ p, v: paymentView(p) }));
@@ -113,70 +116,70 @@ const BillingCenter: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title="Billing Center" subtitle="Your plan, token balance, purchases, and invoices." />
+      <PageHeader title={t('Billing Center')} subtitle={t('Your plan, token balance, purchases, and invoices.')} />
       <div className="space-y-6">
         {returned === 'success' && (
           <SuccessMessage message={returnedFor === 'pack'
-            ? 'Payment received — your tokens arrive within a minute.'
-            : 'Payment received — your plan updates within a minute.'} />
+            ? t('Payment received — your tokens arrive within a minute.')
+            : t('Payment received — your plan updates within a minute.')} />
         )}
-        {returned === 'cancelled' && <ErrorMessage message="Checkout was cancelled. Nothing was charged." />}
-        <Card title="Current plan">
+        {returned === 'cancelled' && <ErrorMessage message={t('Checkout was cancelled. Nothing was charged.')} />}
+        <Card title={t('Current plan')}>
           {/* Figures get the card's full width and the actions sit below them: side by side, the
               buttons squeezed three large figures into columns too narrow to hold them. */}
           <div className="space-y-8">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <Stat label="Plan" value={planName} />
-              <Stat label="Price" value={<>{priceAmount}{priceCadence && <span className="text-sm sm:text-base font-bold text-gray-500 tracking-normal">{priceCadence}</span>}</>} />
-              <Stat label={isPass ? 'Ends' : 'Renews'} value={renews} />
+              <Stat label={t('Plan')} value={planName} />
+              <Stat label={t('Price')} value={<>{priceAmount}{priceCadence && <span className="text-sm sm:text-base font-bold text-gray-500 tracking-normal">{priceCadence}</span>}</>} />
+              <Stat label={isPass ? t('Ends') : t('Renews')} value={renews} />
             </div>
             <div className="flex flex-wrap items-center gap-3">
               {canRenew && (
-                <PrimaryButton onClick={renew} disabled={renewing}>{renewing ? 'Opening checkout…' : renewPassLabel(tier)}</PrimaryButton>
+                <PrimaryButton onClick={renew} disabled={renewing}>{renewing ? t('Opening checkout…') : renewPassLabel(tier)}</PrimaryButton>
               )}
               {isSub && (
-                <SecondaryButton onClick={updateCard} disabled={openingPortal}>{openingPortal ? 'Opening…' : 'Update card'}</SecondaryButton>
+                <SecondaryButton onClick={updateCard} disabled={openingPortal}>{openingPortal ? t('Opening…') : t('Update card')}</SecondaryButton>
               )}
-              <PrimaryButton to="/pricing">Change plan</PrimaryButton>
+              <PrimaryButton to="/pricing">{t('Change plan')}</PrimaryButton>
             </div>
           </div>
           {renewError && <ErrorMessage message={renewError} className="mt-6" />}
         </Card>
 
-        <Card title="Token balance">
+        <Card title={t('Token balance')}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <Stat label="Total" value={(monthly + purchased).toLocaleString()} />
-            <Stat label={isFree ? 'Free allowance' : 'Monthly allowance'} value={monthly.toLocaleString()} />
-            <Stat label="Purchased (never expire)" value={purchased.toLocaleString()} />
+            <Stat label={t('Total')} value={formatNumber(monthly + purchased)} />
+            <Stat label={isFree ? t('Free allowance') : t('Monthly allowance')} value={formatNumber(monthly)} />
+            <Stat label={t('Purchased (never expire)')} value={formatNumber(purchased)} />
           </div>
           <p className="mt-6 text-sm text-gray-500 font-medium">
             {isFree
-              ? 'Your Free allowance is a one-time balance and does not refill. Purchased tokens never expire.'
-              : 'Monthly tokens reset each billing cycle; purchased tokens roll over and never expire.'}
+              ? t('Your Free allowance is a one-time balance and does not refill. Purchased tokens never expire.')
+              : t('Monthly tokens reset each billing cycle; purchased tokens roll over and never expire.')}
           </p>
         </Card>
 
-        <Card title="Token store">
+        <Card title={t('Token store')}>
           <TokenStore onPurchased={load} />
         </Card>
 
         {expansions.length > 0 && (
-          <Card title="Expansion purchases">
+          <Card title={t('Expansion purchases')}>
             <div className="space-y-3">
               {expansions.map(({ p, v }) => (
                 <LedgerRow
                   key={p.id}
                   when={v.date || new Date(0)}
                   title={v.label}
-                  detail="Recurring"
-                  right={<p className="text-sm font-black text-[#0B0B0B]">{v.display}/mo</p>}
+                  detail={t('Recurring')}
+                  right={<p className="text-sm font-black text-[#0B0B0B]">{t('{price}/mo', { price: v.display })}</p>}
                 />
               ))}
             </div>
           </Card>
         )}
 
-        <Card title="Invoices">
+        <Card title={t('Invoices')}>
           {loading ? (
             <div className="space-y-3" aria-busy="true">
               <Skeleton className="h-20 w-full" />
@@ -184,9 +187,9 @@ const BillingCenter: React.FC = () => {
               <Skeleton className="h-20 w-full" />
             </div>
           ) : error ? (
-            <ErrorMessage message={error} action={{ label: 'Retry', onClick: load }} />
+            <ErrorMessage message={error} action={{ label: t('Retry'), onClick: load }} />
           ) : payments.length === 0 ? (
-            <EmptyState message="No transactions yet" submessage="Subscription payments, token packs and expansions will show up here." />
+            <EmptyState message={t('No transactions yet')} submessage={t('Subscription payments, token packs and expansions will show up here.')} />
           ) : (
             <>
               <div className="space-y-3 mb-6">
@@ -195,17 +198,17 @@ const BillingCenter: React.FC = () => {
                     key={p.id}
                     when={v.date || new Date(0)}
                     title={v.label}
-                    detail={<span className="font-mono">Ref: {v.reference || 'N/A'}</span>}
+                    detail={<span className="font-mono">{t('Ref: {ref}', { ref: v.reference || t('N/A') })}</span>}
                     right={
                       <div>
-                        {p.tokens_credited ? <p className="text-sm font-black text-green-600">+{p.tokens_credited.toLocaleString()} tokens</p> : null}
+                        {p.tokens_credited ? <p className="text-sm font-black text-green-600">{tp('+{n} token', '+{n} tokens', p.tokens_credited)}</p> : null}
                         <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{v.display}</p>
                       </div>
                     }
                   />
                 ))}
               </div>
-              <button onClick={() => downloadAsCSV('MarketBrainOS_Billing_History', paymentsToCSV(payments))} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">Export CSV</button>
+              <button onClick={() => downloadAsCSV('MarketBrainOS_Billing_History', paymentsToCSV(payments))} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">{t('Export CSV')}</button>
             </>
           )}
         </Card>

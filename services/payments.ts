@@ -1,5 +1,6 @@
 import { DEFAULT_PRICING_CONFIG } from '../config/pricingConfig';
 import { toMillis } from './time';
+import { t, formatNumber } from '../i18n/core';
 
 /**
  * ONE READER FOR A `payments` DOCUMENT.
@@ -43,7 +44,7 @@ export const formatMinor = (minor: number, currency: PayCurrency): string => {
   const m = Math.round(Number(minor) || 0);
   const sign = m < 0 ? '−' : '';
   const abs = Math.abs(m);
-  const whole = Math.floor(abs / 100).toLocaleString('en-US');
+  const whole = formatNumber(Math.floor(abs / 100));
   const cents = String(abs % 100).padStart(2, '0');
   if (currency === 'NGN') return `${sign}₦${whole}${abs % 100 ? `.${cents}` : ''}`;
   return `${sign}$${whole}.${cents}`;
@@ -70,7 +71,7 @@ const toDate = (v: unknown): Date | null => {
 
 /** "Starter Pack" — the pack's own name, else "Token pack: <id>". */
 const packLabel = (item: string): string =>
-  DEFAULT_PRICING_CONFIG.tokenPacks.find((p) => p.id === item)?.label || (item ? `Token pack: ${title(item)}` : 'Token pack');
+  t(DEFAULT_PRICING_CONFIG.tokenPacks.find((p) => p.id === item)?.label || '') || (item ? t('Token pack: {name}', { name: title(item) }) : t('Token pack'));
 
 export const paymentView = (doc: object): PaymentView => {
   const p = doc as Record<string, unknown>;
@@ -81,10 +82,10 @@ export const paymentView = (doc: object): PaymentView => {
     const currency: PayCurrency = text(p.currency).toUpperCase() === 'NGN' ? 'NGN' : 'USD';
     const kind: PaymentKind = (['plan', 'pass', 'pack', 'refund', 'expansion'] as const).find((k) => k === p.kind) ?? 'pack';
     const item = text(p.item);
-    const label = kind === 'plan' ? `${title(item) || 'Subscription'} plan, monthly`
-      : kind === 'pass' ? `${title(item) || 'Naira'} pass, 30 days`
-        : kind === 'refund' ? 'Refund'
-          : kind === 'expansion' ? `Expansion: ${text(p.expansion_type) || 'capacity'}`
+    const label = kind === 'plan' ? t('{plan} plan, monthly', { plan: item ? t(title(item)) : t('Subscription') })
+      : kind === 'pass' ? t('{plan} pass, 30 days', { plan: item ? t(title(item)) : t('Naira') })
+        : kind === 'refund' ? t('Refund')
+          : kind === 'expansion' ? t('Expansion: {type}', { type: text(p.expansion_type) || t('capacity') })
             : packLabel(item);
     const amountMinor = Math.round(p.amount_minor);
     return {
@@ -99,11 +100,11 @@ export const paymentView = (doc: object): PaymentView => {
   const dollars = Number(p.amount_paid);
   const amountMinor = Number.isFinite(dollars) ? Math.round(dollars * 100) : 0;
   const kind: PaymentKind = type === 'refund' ? 'refund' : type === 'expansion' ? 'expansion' : type === 'subscription' ? 'plan' : 'pack';
-  const label = type === 'refund' ? 'Refund'
-    : type === 'expansion' ? `Expansion: ${text(p.expansion_type) || 'capacity'}`
-      : type === 'subscription' ? 'Subscription'
-        : type === 'token_pack' ? 'Token pack'
-          : 'Token top-up';
+  const label = type === 'refund' ? t('Refund')
+    : type === 'expansion' ? t('Expansion: {type}', { type: text(p.expansion_type) || t('capacity') })
+      : type === 'subscription' ? t('Subscription')
+        : type === 'token_pack' ? t('Token pack')
+          : t('Token top-up');
   return {
     label, amountMinor, currency: 'USD', display: formatMinor(amountMinor, 'USD'),
     reference: text(p.payment_reference), date, status: text(p.status) || 'completed', kind,
@@ -125,7 +126,7 @@ export const topUpLogPrice = (log: object, fallbackUsd: number): string => {
 
 /** Billing history as CSV rows: the amount in major units, converted exactly, beside its currency. */
 export const paymentCsvRows = (records: object[]): (string | number)[][] => {
-  const rows: (string | number)[][] = [['Date', 'Reference', 'Type', 'Amount', 'Currency', 'Tokens', 'Provider', 'Status']];
+  const rows: (string | number)[][] = [[t('Date'), t('Reference'), t('Type'), t('Amount'), t('Currency'), t('Tokens'), t('Provider'), t('Status')]];
   records.forEach((doc) => {
     const p = doc as Record<string, unknown>;
     const v = paymentView(doc);

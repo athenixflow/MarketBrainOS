@@ -4,8 +4,10 @@ import { Card, Stat, EmptyState, ErrorMessage, Skeleton } from '../UI';
 import { Workspace, WorkspaceMember } from '../../types';
 import { getWorkspaceMembers, getAnalysesForScope, ToolAnalysisRecord } from '../../services/persistenceService';
 import { getToolMeta } from '../../config/toolConfigs';
+import { useT } from '../../i18n/react';
 
 const TeamAnalytics: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
+  const { t } = useT();
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [analyses, setAnalyses] = useState<ToolAnalysisRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,7 +23,7 @@ const TeamAnalytics: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
       getAnalysesForScope('', { level: 'team', workspaceId: workspace.id }),
     ])
       .then(([mem, an]) => { if (cancelled) return; setMembers(mem); setAnalyses(an); })
-      .catch(() => { if (!cancelled) setError('We could not load the team analytics. Please try again.'); })
+      .catch(() => { if (!cancelled) setError(t('We could not load the team analytics. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspace.id, reloadTick]);
@@ -46,26 +48,26 @@ const TeamAnalytics: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
       </div>
     );
   }
-  if (error) return <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />;
+  if (error) return <ErrorMessage message={error} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />;
 
   return (
     <div className="space-y-10">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card><Stat label="Total Analyses" value={analyses.length} /></Card>
-        <Card><Stat label="Members" value={members.length} /></Card>
-        <Card><Stat label="Avg / Member" value={avg} /></Card>
-        <Card><Stat label="Tools Used" value={Object.keys(byTool).length} /></Card>
+        <Card><Stat label={t('Total Analyses')} value={analyses.length} /></Card>
+        <Card><Stat label={t('Members')} value={members.length} /></Card>
+        <Card><Stat label={t('Avg / Member')} value={avg} /></Card>
+        <Card><Stat label={t('Tools Used')} value={Object.keys(byTool).length} /></Card>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card title="Most-used tools">
-          {topTools.length === 0 ? <EmptyState message="No data yet" submessage="Shared analyses will show which tools your team uses most." /> : (
+        <Card title={t('Most-used tools')}>
+          {topTools.length === 0 ? <EmptyState message={t('No data yet')} submessage={t('Shared analyses will show which tools your team uses most.')} /> : (
             <div className="space-y-2">{topTools.map(([m, c]) => (
               <div key={m} className="flex items-center justify-between gap-4"><span className="text-xs font-bold text-[#0B0B0B] truncate">{getToolMeta(m)?.label || m}</span><span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{c}</span></div>
             ))}</div>
           )}
         </Card>
-        <Card title="Analyses per member">
-          {perMember.length === 0 ? <EmptyState message="No data yet" submessage="Shared analyses will show who runs them." /> : (
+        <Card title={t('Analyses per member')}>
+          {perMember.length === 0 ? <EmptyState message={t('No data yet')} submessage={t('Shared analyses will show who runs them.')} /> : (
             <div className="space-y-2">{perMember.map(([uid, c]) => (
               <div key={uid} className="flex items-center justify-between gap-4"><span className="text-xs font-medium text-gray-600 truncate">{emailFor(uid)}</span><span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{c}</span></div>
             ))}</div>

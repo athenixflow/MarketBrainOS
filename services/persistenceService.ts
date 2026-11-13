@@ -67,6 +67,7 @@ import {
 } from '../types';
 import { SecurityEngine } from './securityEngine';
 import { cohortWeek, readAttribution } from './analytics';
+import { t } from '../i18n/core';
 
 // TOKEN_COSTS REMOVED: Pricing is now strictly enforced server-side.
 
@@ -178,13 +179,13 @@ export const getAdminSettings = async (): Promise<AdminSettings> => {
 };
 
 export const callUpdateSystemSettings = async (changes: Partial<AdminSettings>) => {
-  if (!isFirebaseInitialized) throw new Error("Connection failed");
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const updateSystemSettings = httpsCallable(functions, 'updateSystemSettings');
   try {
     const result = await updateSystemSettings({ changes });
     return result.data;
   } catch (error: any) {
-    throw new Error(error.message || "Settings update failed on server.");
+    throw new Error(error.message || t('Settings update failed on server.'));
   }
 };
 
@@ -193,13 +194,13 @@ export const callUpdateSystemSettings = async (changes: Partial<AdminSettings>) 
 export const callAllocateTokens = async (params: {
   level: 'client' | 'agency'; agencyId?: string; clientId?: string; enterpriseId?: string; amount: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error("Connection failed");
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'allocateTokens');
   try {
     const result = await fn(params);
     return result.data as { success: boolean; allocation: number; poolRemaining: number };
   } catch (error: any) {
-    throw new Error(error.message || "Allocation failed.");
+    throw new Error(error.message || t('Allocation failed.'));
   }
 };
 
@@ -207,13 +208,13 @@ export const callAllocateTokens = async (params: {
 export const callPurchaseExpansion = async (params: {
   type: 'member' | 'workspace' | 'agency'; level: 'workspace' | 'agency' | 'enterprise'; containerId: string;
 }) => {
-  if (!isFirebaseInitialized) throw new Error("Connection failed");
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'purchaseExpansion');
   try {
     const result = await fn(params);
     return result.data as { success: boolean; type: string; field: string; price: number };
   } catch (error: any) {
-    throw new Error(error.message || "Expansion purchase failed.");
+    throw new Error(error.message || t('Expansion purchase failed.'));
   }
 };
 
@@ -228,31 +229,31 @@ export const getLivePricingConfig = async (): Promise<PricingConfig> => {
 
 // Super-admin: persist edited pricing config (server validates + merges over defaults).
 export const callUpdatePricingConfig = async (changes: Partial<PricingConfig>) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'updatePricingConfig');
   try { return (await fn({ changes })).data as { success: boolean; config: PricingConfig }; }
-  catch (error: any) { throw new Error(error.message || 'Save failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Save failed.')); }
 };
 
 // §30 Subscription lifecycle — server-authoritative state transitions.
 export const callChangeSubscription = async (action: 'upgrade' | 'cancel' | 'downgrade' | 'renew') => {
-  if (!isFirebaseInitialized) throw new Error("Connection failed");
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const changeSubscription = httpsCallable(functions, 'changeSubscription');
   try {
     const result = await changeSubscription({ action });
     return result.data as { success: boolean; status?: string; plan_renews_at?: string };
   } catch (error: any) {
-    throw new Error(error.message || "Subscription change failed.");
+    throw new Error(error.message || t('Subscription change failed.'));
   }
 };
 
 /* Through the server (setEmergencyLockdown), which needs a recent sign-in and writes the audit entry;
    the rules refuse a direct write to system_settings. */
 export const updateSystemEmergency = async (admin: UserProfile, active: boolean) => {
-  if (!isFirebaseInitialized) throw new Error("Database not connected");
+  if (!isFirebaseInitialized) throw new Error(t('Database not connected'));
   const fn = httpsCallable(functions, 'setEmergencyLockdown');
   try { await fn({ active }); }
-  catch (e: any) { throw new Error(e.message || 'Lockdown change failed.'); }
+  catch (e: any) { throw new Error(e.message || t('Lockdown change failed.')); }
   await SecurityEngine.handleViolation(
     active ? 'SYSTEM_EMERGENCY_ACTIVATED' : 'SYSTEM_EMERGENCY_DEACTIVATED',
     'critical',
@@ -327,7 +328,7 @@ export const updateUserProfile = async (
     'first_name' | 'last_name' | 'company_name' | 'job_title' | 'bio' |
     'username' | 'timezone' | 'language' | 'avatar_url' | 'notification_prefs'>>
 ): Promise<void> => {
-  if (!isFirebaseInitialized) throw new Error('Database not connected');
+  if (!isFirebaseInitialized) throw new Error(t('Database not connected'));
   const allowed: Record<string, any> = {};
   for (const key of EDITABLE_PROFILE_FIELDS) {
     if (key in fields && (fields as any)[key] !== undefined) allowed[key] = (fields as any)[key];
@@ -903,20 +904,20 @@ export const callManageWorkspace = async (
   action: 'create' | 'update' | 'delete' | 'transfer',
   payload: any
 ) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'manageWorkspace');
   try { return (await fn({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Workspace action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Workspace action failed.')); }
 };
 
 export const callManageMembership = async (
   action: 'invite' | 'accept' | 'updateRole' | 'remove' | 'revoke',
   payload: any
 ) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'manageMembership');
   try { return (await fn({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Membership action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Membership action failed.')); }
 };
 
 // ============================================================
@@ -1062,87 +1063,87 @@ export const getAgencyInvitations = async (email: string): Promise<AgencyInvitat
 
 // --- Privileged mutations via Cloud Functions ---
 export const callManageAgency = async (action: 'create' | 'update' | 'archive' | 'transfer', payload: any) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'manageAgency');
   try { return (await fn({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Agency action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Agency action failed.')); }
 };
 
 export const callManageClient = async (
   action: 'create' | 'update' | 'archive' | 'assign' | 'unassign' | 'tag',
   payload: any
 ) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'manageClient');
   try { return (await fn({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Client action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Client action failed.')); }
 };
 
 export const callManageAgencyMember = async (
   action: 'invite' | 'accept' | 'updateRole' | 'remove' | 'revoke',
   payload: any
 ) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'manageAgencyMember');
   try { return (await fn({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Agency membership action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Agency membership action failed.')); }
 };
 
 // Direct member provisioning (active immediately) with per-member tools + token budget.
 export const callCreateAgencyMember = async (params: {
   agencyId: string; email: string; password?: string; role: string; allowed_tools: string[]; token_budget: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'createAgencyMember');
   try { return (await fn(params)).data as { success: boolean; uid: string; created: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Create member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Create member failed.')); }
 };
 
 export const callUpdateAgencyMember = async (params: {
   agencyId: string; targetUid: string; role?: string; allowed_tools?: string[]; token_budget?: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'updateAgencyMember');
   try { return (await fn(params)).data as { success: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Update member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Update member failed.')); }
 };
 
 // Team-workspace direct member provisioning (parity with agency).
 export const callCreateWorkspaceMember = async (params: {
   workspaceId: string; email: string; password?: string; role: string; allowed_tools: string[]; token_budget: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'createWorkspaceMember');
   try { return (await fn(params)).data as { success: boolean; uid: string; created: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Create member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Create member failed.')); }
 };
 
 export const callUpdateWorkspaceMember = async (params: {
   workspaceId: string; targetUid: string; role?: string; allowed_tools?: string[]; token_budget?: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'updateWorkspaceMember');
   try { return (await fn(params)).data as { success: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Update member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Update member failed.')); }
 };
 
 // Enterprise direct member provisioning (parity with agency; tools/budget stored, gate later).
 export const callCreateEnterpriseMember = async (params: {
   enterpriseId: string; email: string; password?: string; role: string; allowed_tools: string[]; token_budget: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'createEnterpriseMember');
   try { return (await fn(params)).data as { success: boolean; uid: string; created: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Create member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Create member failed.')); }
 };
 
 export const callUpdateEnterpriseMember = async (params: {
   enterpriseId: string; targetUid: string; role?: string; allowed_tools?: string[]; token_budget?: number;
 }) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'updateEnterpriseMember');
   try { return (await fn(params)).data as { success: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Update member failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Update member failed.')); }
 };
 
 // Load agency docs by id (for the enterprise → agency allocation UI).
@@ -1161,18 +1162,18 @@ export const getAgenciesByIds = async (ids: string[]): Promise<any[]> => {
 // Branded password reset — sends our own email (via Resend) instead of Firebase's default template.
 // Always resolves; the server never reveals whether the account exists.
 export const callRequestPasswordReset = async (email: string) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'requestPasswordReset');
   try { return (await fn({ email })).data as { success: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Could not send reset email.'); }
+  catch (error: any) { throw new Error(error.message || t('Could not send reset email.')); }
 };
 
 /* Sends a fresh "confirm your email" link (rate-limited on the server). Invitations need it. */
 export const callResendVerification = async () => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'resendVerification');
   try { return (await fn({})).data as { sent: boolean; alreadyVerified?: boolean }; }
-  catch (error: any) { throw new Error(error.message || 'Could not send the email.'); }
+  catch (error: any) { throw new Error(error.message || t('Could not send the email.')); }
 };
 
 // Account deletion (Privacy §8) — contract in docs/qa-fix-deletion-flow.md. `dryRun` returns the
@@ -1189,7 +1190,7 @@ export interface DeleteAccountResult {
   refusal?: DeleteAccountRefusal;
 }
 export const callDeleteAccount = async (payload: { confirm: 'DELETE'; dryRun?: boolean }): Promise<DeleteAccountResult> => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   const fn = httpsCallable(functions, 'deleteAccount');
   return (await fn(payload)).data as DeleteAccountResult;
 };
@@ -1304,36 +1305,36 @@ export const getEnterpriseInvitations = async (email: string): Promise<Enterpris
 
 // --- Privileged mutations + engine triggers via Cloud Functions ---
 export const callManageEnterprise = async (action: 'create' | 'update' | 'archive' | 'transfer' | 'link', payload: any) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'manageEnterprise')({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Enterprise action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Enterprise action failed.')); }
 };
 export const callManageDepartment = async (action: 'create' | 'update' | 'delete', payload: any) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'manageDepartment')({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Department action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Department action failed.')); }
 };
 export const callManageBrand = async (action: 'create' | 'update' | 'delete', payload: any) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'manageBrand')({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Brand action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Brand action failed.')); }
 };
 export const callManageEnterpriseMember = async (action: 'invite' | 'accept' | 'updateRole' | 'remove' | 'revoke', payload: any) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'manageEnterpriseMember')({ action, payload })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Enterprise membership action failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Enterprise membership action failed.')); }
 };
 // Engine: recompute aggregates/health (server-side, Admin SDK). Deploy-time.
 export const callRunEnterpriseAggregation = async (enterpriseId: string) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'runEnterpriseAggregation')({ enterpriseId })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Aggregation failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Aggregation failed.')); }
 };
 // AI Executive Insights: generate a briefing for a period (server-side Gemini). Deploy-time.
 export const callGenerateExecutiveBriefing = async (enterpriseId: string, period: BriefingPeriod) => {
-  if (!isFirebaseInitialized) throw new Error('Connection failed');
+  if (!isFirebaseInitialized) throw new Error(t('Connection failed'));
   try { return (await httpsCallable(functions, 'generateExecutiveBriefing')({ enterpriseId, period })).data as any; }
-  catch (error: any) { throw new Error(error.message || 'Briefing generation failed.'); }
+  catch (error: any) { throw new Error(error.message || t('Briefing generation failed.')); }
 };
 
 // --- NOTIFICATIONS (§39) ---

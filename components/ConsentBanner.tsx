@@ -9,10 +9,12 @@ import {
   CONSENT_STORAGE_KEY, CONSENT_ANALYTICS_YES, CONSENT_ANALYTICS_NO,
   readStoredConsent, enableAnalytics, disableAnalytics,
 } from '../services/firebase';
+import { useT } from '../i18n/react';
 
 type Decision = 'yes' | 'no';
 
 const ConsentBanner: React.FC = () => {
+  const { t } = useT();
   const titleId = useId();
   const descId = useId();
   const [open, setOpen] = useState(false);
@@ -65,10 +67,10 @@ const ConsentBanner: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-sm font-bold tracking-tight text-white">Can we measure how the product is used?</h2>
+          <h2 id={titleId} className="text-sm font-bold tracking-tight text-white">{t('Can we measure how the product is used?')}</h2>
           <p id={descId} className="text-xs text-gray-400 leading-snug mt-0.5">
-            Anonymous usage analytics, only if you accept. Sign-in cookies are always on.{' '}
-            <Link to="/privacy#s11" className="font-bold text-gray-300 underline underline-offset-2 hover:text-white transition-colors">Privacy policy §11</Link>
+            {t('Anonymous usage analytics, only if you accept. Sign-in cookies are always on.')}{' '}
+            <Link to="/privacy#s11" className="font-bold text-gray-300 underline underline-offset-2 hover:text-white transition-colors">{t('Privacy policy §11')}</Link>
           </p>
         </div>
       <div className="flex items-center gap-3 shrink-0">
@@ -82,7 +84,7 @@ const ConsentBanner: React.FC = () => {
           onClick={() => decide('yes')}
           className="flex-1 sm:flex-none h-10 bg-[#E00000] text-white px-5 text-[11px] font-bold rounded-2xl shadow-sm hover:bg-[#D40000] active:scale-[0.99] transition-all duration-300 tracking-widest uppercase whitespace-nowrap"
         >
-          Accept analytics
+          {t('Accept analytics')}
         </button>
         <button
           id="consent-decline"
@@ -90,7 +92,7 @@ const ConsentBanner: React.FC = () => {
           onClick={() => decide('no')}
           className="flex-1 sm:flex-none h-10 bg-transparent border px-5 text-[11px] font-bold rounded-2xl transition-all duration-300 tracking-widest uppercase active:scale-[0.99] text-white border-gray-700 hover:border-white hover:bg-white/5 whitespace-nowrap"
         >
-          Decline
+          {t('Decline')}
         </button>
       </div>
       </div>

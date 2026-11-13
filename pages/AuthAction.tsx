@@ -11,10 +11,13 @@ import { PrimaryButton } from '../components/UI';
 import AuthShell from '../components/auth/AuthShell';
 import { AuthField, PasswordStrength, FormAlert } from '../components/auth/AuthField';
 import { passwordProblem } from '../config/auth';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
 
 type Phase = 'loading' | 'form' | 'success' | 'error';
 
 const AuthAction: React.FC = () => {
+  const { t } = useT();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const mode = params.get('mode') || '';
@@ -34,8 +37,8 @@ const AuthAction: React.FC = () => {
     (async () => {
       if (!oobCode) {
         setPhase('error');
-        setTitle('Invalid link');
-        setMessage('This link is missing its security code. Please request a new one.');
+        setTitle(msg('Invalid link'));
+        setMessage(msg('This link is missing its security code. Please request a new one.'));
         return;
       }
       try {
@@ -45,27 +48,27 @@ const AuthAction: React.FC = () => {
         } else if (mode === 'verifyEmail') {
           await applyActionCode(auth, oobCode);
           if (!cancelled) {
-            setTitle('Email verified');
-            setMessage('Your email address is confirmed. You are all set to use everything MarketBrain OS has to offer.');
+            setTitle(msg('Email verified'));
+            setMessage(msg('Your email address is confirmed. You are all set to use everything MarketBrain OS has to offer.'));
             setPhase('success');
           }
         } else if (mode === 'recoverEmail') {
           await applyActionCode(auth, oobCode);
           if (!cancelled) {
-            setTitle('Email change reverted');
-            setMessage('Your account email has been restored. If you did not request this change, reset your password to secure your account.');
+            setTitle(msg('Email change reverted'));
+            setMessage(msg('Your account email has been restored. If you did not request this change, reset your password to secure your account.'));
             setPhase('success');
           }
         } else if (!cancelled) {
           setPhase('error');
-          setTitle('Unsupported action');
-          setMessage('This link type is not recognized. Please use the link from your most recent email.');
+          setTitle(msg('Unsupported action'));
+          setMessage(msg('This link type is not recognized. Please use the link from your most recent email.'));
         }
       } catch {
         if (!cancelled) {
           setPhase('error');
-          setTitle('Link expired or already used');
-          setMessage('This link has expired or was already used. Request a new one and try again.');
+          setTitle(msg('Link expired or already used'));
+          setMessage(msg('This link has expired or was already used. Request a new one and try again.'));
         }
       }
     })();
@@ -80,15 +83,15 @@ const AuthAction: React.FC = () => {
     e.preventDefault();
     setError('');
     if (tooShort) { setError(tooShort); return; }
-    if (!matches) { setError('The two passwords do not match.'); return; }
+    if (!matches) { setError(t('The two passwords do not match.')); return; }
     setBusy(true);
     try {
       await confirmPasswordReset(auth, oobCode, password);
-      setTitle('Password updated');
-      setMessage('Your new password is set. You can sign in with it now.');
+      setTitle(msg('Password updated'));
+      setMessage(msg('Your new password is set. You can sign in with it now.'));
       setPhase('success');
     } catch {
-      setError('Could not reset the password. The link may have expired, so request a new one and try again.');
+      setError(t('Could not reset the password. The link may have expired, so request a new one and try again.'));
     } finally {
       setBusy(false);
     }
@@ -96,7 +99,7 @@ const AuthAction: React.FC = () => {
 
   if (phase === 'loading') {
     return (
-      <AuthShell title="Checking your link" subtitle="One moment while we verify this request.">
+      <AuthShell title={t('Checking your link')} subtitle={t('One moment while we verify this request.')}>
         <div className="space-y-4" aria-busy="true">
           {/* Skeleton matching the form that is about to render. */}
           <div className="h-3 w-24 bg-gray-100 rounded-full animate-pulse" />
@@ -111,12 +114,12 @@ const AuthAction: React.FC = () => {
   if (phase === 'form') {
     return (
       <AuthShell
-        title="Set a new password"
-        subtitle={`Choose a new password for ${accountEmail}.`}
+        title={t('Set a new password')}
+        subtitle={t('Choose a new password for {email}.', { email: accountEmail })}
         footer={
           <p className="text-center text-sm text-gray-600">
             <Link to="/auth" className="font-bold text-[#E00000] hover:opacity-70 transition-opacity">
-              Back to sign in
+              {t('Back to sign in')}
             </Link>
           </p>
         }
@@ -124,28 +127,28 @@ const AuthAction: React.FC = () => {
         <form onSubmit={submitReset} noValidate>
           {error && <FormAlert tone="error">{error}</FormAlert>}
           <AuthField
-            label="New password"
+            label={t('New password')}
             type="password"
             value={password}
             onChange={setPassword}
-            placeholder="At least 8 characters"
+            placeholder={t('At least 8 characters')}
             autoComplete="new-password"
             disabled={busy}
             autoFocus
           />
           <PasswordStrength password={password} />
           <AuthField
-            label="Confirm password"
+            label={t('Confirm password')}
             type="password"
             value={confirm}
             onChange={setConfirm}
-            placeholder="Re-enter your new password"
+            placeholder={t('Re-enter your new password')}
             autoComplete="new-password"
             disabled={busy}
-            error={confirm.length > 0 && !matches ? 'These passwords do not match.' : undefined}
+            error={confirm.length > 0 && !matches ? t('These passwords do not match.') : undefined}
           />
           <PrimaryButton type="submit" className="w-full !px-6" disabled={busy || !strongEnough || !matches}>
-            {busy ? 'Saving...' : 'Save new password'}
+            {busy ? t('Saving...') : t('Save new password')}
           </PrimaryButton>
         </form>
       </AuthShell>
@@ -155,7 +158,7 @@ const AuthAction: React.FC = () => {
   // success / error share one confirmation layout.
   const ok = phase === 'success';
   return (
-    <AuthShell title={title} subtitle={message}>
+    <AuthShell title={t(title)} subtitle={t(message)}>
       <div
         className={`flex items-center gap-4 rounded-2xl border px-5 py-4 mb-8 ${
           ok ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
@@ -175,12 +178,12 @@ const AuthAction: React.FC = () => {
           </svg>
         </div>
         <p className={`text-[13px] font-bold ${ok ? 'text-green-800' : 'text-red-700'}`}>
-          {ok ? 'All done' : 'We could not complete this'}
+          {ok ? t('All done') : t('We could not complete this')}
         </p>
       </div>
 
       <PrimaryButton onClick={() => navigate('/auth')} className="w-full !px-6">
-        {ok ? 'Continue to sign in' : 'Back to sign in'}
+        {ok ? t('Continue to sign in') : t('Back to sign in')}
       </PrimaryButton>
     </AuthShell>
   );

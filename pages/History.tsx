@@ -10,6 +10,8 @@ import { getScoreBand } from '../services/scoreBands';
 import { canExport } from '../config/access';
 import { downloadAsCSV, toolResultToCSV, exportResultPdf } from '../services/exportService';
 import { ResultItemList } from '../components/ResultSections';
+import { useT } from '../i18n/react';
+import { msg, formatDate } from '../i18n/core';
 
 // The bespoke tools are not in TOOL_CONFIG_LIST, so getToolMeta cannot resolve their route.
 const BESPOKE_SLUG: Record<string, string> = {
@@ -19,11 +21,12 @@ const BESPOKE_SLUG: Record<string, string> = {
   workflow_runs: 'workflow',
 };
 
-const LOAD_ERROR = 'We could not load your history. Please try again.';
+const LOAD_ERROR = msg('We could not load your history. Please try again.');
 // inline-flex min-h-6: a 24px tap target on phones (the bare text was 15px tall), same row height.
 const rowAction = 'inline-flex items-center min-h-6 -my-1 text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors';
 
 const History: React.FC = () => {
+  const { t } = useT();
   const { user, profile } = useAuth();
   const { scope, memberships } = useScope();
   // Exports are a paid feature everywhere; this page used to show them to Free accounts.
@@ -94,18 +97,18 @@ const History: React.FC = () => {
       setRecords((prev) => prev.filter((r) => r.id !== rec.id));
     } catch (e: any) {
       console.error(e);
-      setError(e?.message || 'Could not delete that analysis. Please try again.');
+      setError(e?.message || msg('Could not delete that analysis. Please try again.'));
     }
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Analysis History"
-        subtitle="Every analysis you run is saved here. Search, revisit, reopen, or remove past results."
+        title={t('Analysis History')}
+        subtitle={t('Every analysis you run is saved here. Search, revisit, reopen, or remove past results.')}
       />
 
-      {error && <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />}
+      {error && <ErrorMessage message={t(error)} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />}
 
       {loading && (
         <div className="space-y-4" aria-busy="true">
@@ -116,11 +119,11 @@ const History: React.FC = () => {
       {!loading && !error && records.length === 0 && (
         <EmptyState
           card
-          message="No saved analyses yet"
-          submessage="Run any analysis tool and it appears here automatically: searchable, exportable, and saved for good."
+          message={t('No saved analyses yet')}
+          submessage={t('Run any analysis tool and it appears here automatically: searchable, exportable, and saved for good.')}
           action={
             <Link to="/" className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest hover:opacity-60 transition-opacity border-b border-[#FF0000]/20 pb-1">
-              Run your first analysis →
+              {t('Run your first analysis →')}
             </Link>
           }
         />
@@ -134,31 +137,31 @@ const History: React.FC = () => {
               tone="dark"
               compact
               type="search"
-              ariaLabel="Search analyses"
+              ariaLabel={t('Search analyses')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search analyses…"
+              placeholder={t('Search analyses…')}
               className="flex-grow"
             />
             <Select
               tone="dark"
               compact
-              ariaLabel="Filter by tool"
+              ariaLabel={t('Filter by tool')}
               value={toolFilter}
               onChange={setToolFilter}
-              options={[{ value: 'all', label: 'All tools' }, ...toolOptions.map(([mod, label]) => ({ value: mod, label }))]}
+              options={[{ value: 'all', label: t('All tools') }, ...toolOptions.map(([mod, label]) => ({ value: mod, label: t(label) }))]}
               className="sm:w-64"
             />
           </AnimatedSection>
 
           {filtered.length === 0 && (
-            <EmptyState card message="No analyses match your filters" submessage="Try a different search term or clear the tool filter." />
+            <EmptyState card message={t('No analyses match your filters')} submessage={t('Try a different search term or clear the tool filter.')} />
           )}
 
           <div className="space-y-4">
             {filtered.map((rec) => {
               const meta = getToolMeta(rec.module);
-              const label = meta?.label || rec.module;
+              const label = t(meta?.label || rec.module);
               const slug = meta?.slug || (rec.source ? BESPOKE_SLUG[rec.source] : undefined);
               const isOpen = expandedId === rec.id;
               const score = typeof rec.result?.score === 'number' ? rec.result.score : undefined;
@@ -170,12 +173,12 @@ const History: React.FC = () => {
                         <h3 className="text-lg font-bold text-[#0B0B0B] tracking-tight">{label}</h3>
                         {typeof score === 'number' && (() => {
                           const b = getScoreBand(score);
-                          return <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border tabular-nums ${b.bgClass} ${b.textClass}`}>{score} · {b.band}</span>;
+                          return <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border tabular-nums ${b.bgClass} ${b.textClass}`}>{score} · {t(b.band)}</span>;
                         })()}
-                        {rec.result?.verdict && <Badge tone="dark" wrap>{rec.result.verdict}</Badge>}
+                        {rec.result?.verdict && <Badge tone="dark" wrap>{t(rec.result.verdict)}</Badge>}
                       </div>
                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 tabular-nums">
-                        {rec.timestamp ? new Date(rec.timestamp).toLocaleString() : 'Date unknown'}
+                        {rec.timestamp ? formatDate(new Date(rec.timestamp), { dateStyle: 'medium', timeStyle: 'short' }) : t('Date unknown')}
                       </p>
                       {rec.result?.summary && (
                         <p className="text-sm text-gray-500 font-medium leading-relaxed line-clamp-2">{rec.result.summary}</p>
@@ -185,20 +188,20 @@ const History: React.FC = () => {
 
                   <div className="flex items-center gap-5 flex-wrap pt-5 mt-5 border-t border-gray-100">
                     <button onClick={() => setExpandedId(isOpen ? '' : rec.id)} aria-expanded={isOpen} className={rowAction}>
-                      {isOpen ? 'Hide' : 'View'}
+                      {isOpen ? t('Hide') : t('View')}
                     </button>
-                    {slug && <Link to={`/${slug}`} className={rowAction}>Reopen tool</Link>}
+                    {slug && <Link to={`/${slug}`} className={rowAction}>{t('Reopen tool')}</Link>}
                     {rec.result && exportsAllowed && (
                       <>
                         <button onClick={() => downloadAsCSV(`${label.replace(/\s+/g, '_')}_Report`, toolResultToCSV(rec.result))} className={rowAction}>
-                          Export CSV
+                          {t('Export CSV')}
                         </button>
                         <button
-                          onClick={() => exportPdf(rec.id, `${label} Report`, rec.result)}
+                          onClick={() => exportPdf(rec.id, t('{tool} Report', { tool: label }), rec.result)}
                           disabled={pdfState?.id === rec.id && pdfState.status === 'busy'}
                           className={`${rowAction} ${pdfState?.id === rec.id && pdfState.status === 'fail' ? '!text-[#FF0000]' : ''} disabled:opacity-60`}
                         >
-                          {pdfState?.id === rec.id ? (pdfState.status === 'busy' ? 'Preparing PDF…' : 'PDF failed') : 'Export PDF'}
+                          {pdfState?.id === rec.id ? (pdfState.status === 'busy' ? t('Preparing PDF…') : t('PDF failed')) : t('Export PDF')}
                         </button>
                       </>
                     )}
@@ -210,12 +213,12 @@ const History: React.FC = () => {
                       {/* Without this, a record with no sections expanded to literally nothing. */}
                       {(rec.result?.sections || []).length === 0 && (
                         <p className="text-sm text-gray-500 font-medium">
-                          {rec.result?.summary || 'This record has no saved detail sections.'}
+                          {rec.result?.summary || t('This record has no saved detail sections.')}
                         </p>
                       )}
                       {(rec.result?.sections || []).map((section: any, si: number) => (
                         <div key={si}>
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{section.title}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t(section.title)}</p>
                           <ResultItemList items={section.items || []} compact />
                         </div>
                       ))}

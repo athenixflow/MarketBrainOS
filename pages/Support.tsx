@@ -4,21 +4,23 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader, Card } from '../components/UI';
+import { useT } from '../i18n/react';
 
 const SUPPORT_EMAIL = 'support@marketbrainos.app';
 
 const Support: React.FC = () => {
+  const { t } = useT();
   const channels = [
     {
-      title: 'Documentation',
-      body: 'Guides and reference for every tool, the token system, and the organizational layers.',
-      cta: 'Open docs',
+      title: t('Documentation'),
+      body: t('Guides and reference for every tool, the token system, and the organizational layers.'),
+      cta: t('Open docs'),
       to: '/documentation',
     },
     {
-      title: 'FAQ',
-      body: 'Quick answers to the most common questions about plans, tokens, and analyses.',
-      cta: 'Read FAQ',
+      title: t('FAQ'),
+      body: t('Quick answers to the most common questions about plans, tokens, and analyses.'),
+      cta: t('Read FAQ'),
       to: '/faq',
     },
   ];
@@ -26,8 +28,8 @@ const Support: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Support"
-        subtitle="Find answers fast, or reach the team directly. We are here to help you get the most out of MarketBrain OS."
+        title={t('Support')}
+        subtitle={t('Find answers fast, or reach the team directly. We are here to help you get the most out of MarketBrain OS.')}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -46,11 +48,10 @@ const Support: React.FC = () => {
       </div>
 
       <Card>
-        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Contact</p>
-        <h3 className="text-lg font-bold text-[#0B0B0B] tracking-tight mb-3">Email our team</h3>
+        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">{t('Contact')}</p>
+        <h3 className="text-lg font-bold text-[#0B0B0B] tracking-tight mb-3">{t('Email our team')}</h3>
         <p className="text-sm text-gray-500 font-medium leading-relaxed mb-8">
-          Can't find what you need? Send us a message and we will get back to you. Include your account
-          email and a description of what you are trying to do.
+          {t("Can't find what you need? Send us a message and we will get back to you. Include your account email and a description of what you are trying to do.")}
         </p>
         <a
           href={`mailto:${SUPPORT_EMAIL}`}

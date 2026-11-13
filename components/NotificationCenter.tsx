@@ -2,6 +2,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AppNotification } from '../types';
 import { getUserNotifications, markNotificationRead, markAllNotificationsRead } from '../services/persistenceService';
+import { useT } from '../i18n/react';
+import { msg, formatDate } from '../i18n/core';
+
+// Categories arrive as data and key the colours above; shown through t(n.category).
+const CATEGORY_NAMES = [
+  msg('Analysis'), msg('Subscription'), msg('Token'), msg('Payment'), msg('System'),
+  msg('Member'), msg('Client'), msg('Report'), msg('Enterprise'),
+] as const;
 
 const CATEGORY_COLORS: Record<string, string> = {
   Analysis: 'bg-blue-500',
@@ -17,6 +25,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 const NotificationCenter: React.FC = () => {
+  const { t } = useT();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -30,8 +39,8 @@ const NotificationCenter: React.FC = () => {
   // Initial load + light polling so badges update without a manual refresh.
   useEffect(() => {
     load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
   }, [load]);
 
   // Close on outside click or Escape.
@@ -69,7 +78,7 @@ const NotificationCenter: React.FC = () => {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={handleToggle} className="relative text-gray-400 hover:text-white transition-colors p-1" aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={open} aria-haspopup="true">
+      <button onClick={handleToggle} className="relative text-gray-400 hover:text-white transition-colors p-1" aria-label={unread > 0 ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')} aria-expanded={open} aria-haspopup="true">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
           <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
         </svg>
@@ -83,17 +92,17 @@ const NotificationCenter: React.FC = () => {
       {open && (
         <div className="paper absolute right-0 mt-3 w-[min(20rem,calc(100vw-2rem))] max-h-[28rem] overflow-hidden flex flex-col bg-white text-[#0B0B0B] rounded-2xl shadow-2xl border border-gray-100 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <p className="text-xs font-bold uppercase tracking-widest">Notifications</p>
+            <p className="text-xs font-bold uppercase tracking-widest">{t('Notifications')}</p>
             {unread > 0 && (
               <button onClick={handleReadAll} className="text-[10px] font-bold text-[#E00000] hover:opacity-70 uppercase tracking-widest transition-opacity">
-                Mark all read
+                {t('Mark all read')}
               </button>
             )}
           </div>
 
           <div className="overflow-y-auto flex-grow">
             {items.length === 0 ? (
-              <div className="py-12 text-center text-gray-500 text-sm font-medium">No notifications yet.</div>
+              <div className="py-12 text-center text-gray-500 text-sm font-medium">{t('No notifications yet.')}</div>
             ) : (
               items.map((n) => (
                 <button
@@ -109,7 +118,7 @@ const NotificationCenter: React.FC = () => {
                     </div>
                     {n.body && <p className="text-xs text-gray-500 font-medium leading-relaxed mt-0.5">{n.body}</p>}
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1 tabular-nums">
-                      {n.category} · {n.created_at ? new Date(n.created_at).toLocaleDateString() : ''}
+                      {t(n.category)} · {n.created_at ? formatDate(n.created_at, { year: 'numeric', month: 'numeric', day: 'numeric' }) : ''}
                     </p>
                   </div>
                 </button>

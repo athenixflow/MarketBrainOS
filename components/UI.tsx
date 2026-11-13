@@ -11,6 +11,8 @@ import { downloadAsCSV, paymentsToCSV } from '../services/exportService';
 import { paymentView, topUpLogPrice } from '../services/payments';
 import { toDate } from '../services/time';
 import { DEFAULT_PRICING_CONFIG } from '../config/pricingConfig';
+import { useT } from '../i18n/react';
+import { formatDate } from '../i18n/core';
 
 // Plan figures are derived from the pricing config so on-screen copy can never contradict what the
 // account actually receives.
@@ -147,7 +149,8 @@ export const Tabs: React.FC<{
   tone?: Tone;
   className?: string;
   label?: string;
-}> = ({ tabs, activeTab, onTabChange, tone = 'dark', className = '', label = 'Sections' }) => {
+}> = ({ tabs, activeTab, onTabChange, tone = 'dark', className = '', label }) => {
+  const { t } = useT();
   const rail = React.useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -174,7 +177,7 @@ export const Tabs: React.FC<{
     <div
       ref={rail}
       role="tablist"
-      aria-label={label}
+      aria-label={label ?? t('Sections')}
       style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined}
       className={`flex gap-6 border-b ${tone === 'dark' ? 'border-gray-900/50' : 'border-gray-100'} mb-8 overflow-x-auto no-scrollbar ${className}`}
     >
@@ -195,7 +198,7 @@ export const Tabs: React.FC<{
                 : tone === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
-            {tab}
+            {t(tab)}
             {active && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#FF0000] rounded-full" />}
           </button>
         );
@@ -392,10 +395,11 @@ export const EmptyState: React.FC<{
 
 // 8b. PERMISSION DENIED. Replaces the plain <p>You don't have permission…</p> lines in the org hubs.
 export const PermissionDenied: React.FC<{ message?: string; submessage?: string; card?: boolean }> = ({
-  message = 'You do not have access to this section',
-  submessage = 'Ask an owner or admin of this workspace to grant you the right role.',
+  message,
+  submessage,
   card = true,
 }) => {
+  const { t } = useT();
   const body = (
     <div className="py-16 flex flex-col items-center justify-center text-center animate-in fade-in duration-500">
       <div className="w-12 h-12 bg-[#F9F9F9] border border-gray-100 rounded-full mb-8 flex items-center justify-center text-gray-400">
@@ -403,8 +407,8 @@ export const PermissionDenied: React.FC<{ message?: string; submessage?: string;
           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
         </svg>
       </div>
-      <h3 className="text-xl font-bold text-gray-500 mb-3">{message}</h3>
-      <p className="text-gray-500 text-sm max-w-xs leading-relaxed">{submessage}</p>
+      <h3 className="text-xl font-bold text-gray-500 mb-3">{message ?? t('You do not have access to this section')}</h3>
+      <p className="text-gray-500 text-sm max-w-xs leading-relaxed">{submessage ?? t('Ask an owner or admin of this workspace to grant you the right role.')}</p>
     </div>
   );
   return card ? <Card>{body}</Card> : body;
@@ -457,22 +461,27 @@ export const Stat: React.FC<{
 );
 
 // 8f. COMING SOON. Single source (Settings and the admin primitives used to carry identical copies).
-export const ComingSoon: React.FC<{ label?: string; className?: string }> = ({ label = 'Coming soon', className = '' }) => (
-  <Badge tone="neutral" className={className}>{label}</Badge>
-);
+export const ComingSoon: React.FC<{ label?: string; className?: string }> = ({ label, className = '' }) => {
+  const { t } = useT();
+  return (
+  <Badge tone="neutral" className={className}>{label ?? t('Coming soon')}</Badge>
+  );
+};
 
 // 9. LOADING / PROCESSING STATE
 export const LoadingState: React.FC<{
   message?: string;
   isTakingLong?: boolean;
   onCancel?: () => void;
-}> = ({ message = 'Analyzing...', isTakingLong, onCancel }) => (
+}> = ({ message, isTakingLong, onCancel }) => {
+  const { t } = useT();
+  return (
   <div role="status" aria-live="polite" className="flex flex-col items-center justify-center py-24 animate-in fade-in duration-500">
     <div className="w-1.5 h-1.5 bg-[#FF0000] rounded-full mb-6 animate-pulse" />
-    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">{message}</span>
+    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">{message ?? t('Analyzing...')}</span>
     {isTakingLong && (
       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest animate-in fade-in">
-        This is taking longer than usual. Still working…
+        {t('This is taking longer than usual. Still working…')}
       </p>
     )}
     {onCancel && (
@@ -481,16 +490,17 @@ export const LoadingState: React.FC<{
           onClick={onCancel}
           className="mt-8 text-[10px] font-bold text-gray-400 hover:text-white uppercase tracking-widest transition-colors"
         >
-          Stop waiting
+          {t('Stop waiting')}
         </button>
         {/* Was "Cancel and retry", which only hid the spinner: the server keeps running and bills the run. */}
         <p className="mt-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center max-w-xs">
-          The analysis keeps running on the server and its tokens are spent; the result will be discarded.
+          {t('The analysis keeps running on the server and its tokens are spent; the result will be discarded.')}
         </p>
       </>
     )}
   </div>
-);
+  );
+};
 
 // 10. ERROR MESSAGE COMPONENT (GENERIC / CLIENT)
 // Solid deep-red alert. Most call sites render this straight onto the near-black page (the org hubs,
@@ -553,22 +563,27 @@ const StatePanel: React.FC<{
   </div>
 );
 
-const NoTokensChip: React.FC<{ className?: string }> = ({ className = 'mb-8' }) => (
+const NoTokensChip: React.FC<{ className?: string }> = ({ className = 'mb-8' }) => {
+  const { t } = useT();
+  return (
   <div className={`flex items-center gap-3 px-5 py-2.5 bg-white rounded-full border border-gray-100 shadow-sm ${className}`}>
     <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
-    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">No tokens were deducted</span>
+    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{t('No tokens were deducted')}</span>
   </div>
-);
+  );
+};
 
 // 11. ANALYSIS FAILURE STATE (SERVER / TOKENS)
 export const AnalysisFailureState: React.FC<{
   message: string;
   onRetry?: () => void;
-}> = ({ message, onRetry }) => (
+}> = ({ message, onRetry }) => {
+  const { t } = useT();
+  return (
   <StatePanel
     bg="bg-red-50" border="border-red-100" iconBg="bg-red-100" iconColor="text-red-500"
     icon={<path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />}
-    title="Analysis interrupted"
+    title={t('Analysis interrupted')}
   >
     <p className="text-sm font-medium text-gray-600 mb-8 max-w-md leading-relaxed">{message}</p>
     <NoTokensChip />
@@ -577,49 +592,58 @@ export const AnalysisFailureState: React.FC<{
         onClick={onRetry}
         className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest hover:text-[#D40000] hover:underline underline-offset-4 transition-all"
       >
-        Adjust inputs and retry
+        {t('Adjust inputs and retry')}
       </button>
     )}
   </StatePanel>
-);
+  );
+};
 
 // 11b. SYSTEM BLOCK STATE (MAINTENANCE / PAUSE)
-export const SystemBlockState: React.FC<{ message: string }> = ({ message }) => (
+export const SystemBlockState: React.FC<{ message: string }> = ({ message }) => {
+  const { t } = useT();
+  return (
   <StatePanel
     bg="bg-yellow-50" border="border-yellow-100" iconBg="bg-yellow-100" iconColor="text-yellow-600"
     icon={<path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />}
-    title="Analysis unavailable"
+    title={t('Analysis unavailable')}
   >
     <p className="text-sm font-medium text-gray-500 mb-8 max-w-md leading-relaxed">{message}</p>
     <NoTokensChip className="mb-6" />
-    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Please check back shortly.</p>
+    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{t('Please check back shortly.')}</p>
   </StatePanel>
-);
+  );
+};
 
 // 11c. RATE LIMIT STATE (COOLDOWN)
-export const RateLimitState: React.FC<{ message: string }> = ({ message }) => (
+export const RateLimitState: React.FC<{ message: string }> = ({ message }) => {
+  const { t } = useT();
+  return (
   <StatePanel
     bg="bg-blue-50" border="border-blue-100" iconBg="bg-blue-100" iconColor="text-blue-600"
     icon={<path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />}
-    title="Cooldown active"
+    title={t('Cooldown active')}
   >
-    <p className="text-sm font-medium text-gray-600 mb-2">You’re making requests too quickly.</p>
+    <p className="text-sm font-medium text-gray-600 mb-2">{t('You’re making requests too quickly.')}</p>
     <p className="text-xs text-gray-600 mb-8 max-w-md leading-relaxed">
       {message.toLowerCase().includes('wait') || message.toLowerCase().includes('limit')
         ? message
-        : 'To keep the platform stable, we limit how often complex analyses can run.'}
+        : t('To keep the platform stable, we limit how often complex analyses can run.')}
     </p>
     <NoTokensChip className="mb-6" />
-    <p className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Please try again in a moment.</p>
+    <p className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">{t('Please try again in a moment.')}</p>
   </StatePanel>
-);
+  );
+};
 
 // 11d. NETWORK ERROR STATE (CONNECTIVITY/CORS)
-export const NetworkErrorState: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => (
+export const NetworkErrorState: React.FC<{ message: string; onRetry?: () => void }> = ({ message, onRetry }) => {
+  const { t } = useT();
+  return (
   <StatePanel
     bg="bg-gray-50" border="border-gray-200" iconBg="bg-gray-200" iconColor="text-gray-500"
     icon={<path strokeLinecap="round" strokeLinejoin="round" d="M3 3l1.664 1.664M21 21l-1.5-1.5m-5.485-1.242L12 17.25 4.5 12.75m0 0l7.5-4.5 4.885 2.932m-4.885 5.568l3-1.8m-3 1.8L9 15.75m3-3v3m0-3l-3-3m3 3l3 3" />}
-    title="Network unreachable"
+    title={t('Network unreachable')}
   >
     <p className="text-sm font-medium text-gray-500 mb-8 max-w-md leading-relaxed">{message}</p>
     <NoTokensChip />
@@ -628,11 +652,12 @@ export const NetworkErrorState: React.FC<{ message: string; onRetry?: () => void
         onClick={onRetry}
         className="text-[10px] font-bold text-[#0B0B0B] uppercase tracking-widest hover:underline underline-offset-4 transition-all"
       >
-        Retry connection
+        {t('Retry connection')}
       </button>
     )}
   </StatePanel>
-);
+  );
+};
 
 export const isSystemBlockError = (msg: string | null): boolean => {
   if (!msg) return false;
@@ -703,6 +728,7 @@ export const Modal: React.FC<{
   /** Set when the body should scroll inside the dialog (long lists). */
   scrollBody?: boolean;
 }> = ({ open = true, onClose, title, size = 'md', children, footer, scrollBody }) => {
+  const { t } = useT();
   const titleId = useId();
   useOverlayLock(open, onClose);
   if (!open) return null;
@@ -724,7 +750,7 @@ export const Modal: React.FC<{
               <div className="w-1.5 h-1.5 rounded-full bg-[#FF0000] mb-3" />
               <h3 id={titleId} className="text-2xl font-bold tracking-tight">{title}</h3>
             </div>
-            <button onClick={onClose} aria-label="Close" className="p-2 -m-2 text-gray-500 hover:text-[#0B0B0B] transition-colors">
+            <button onClick={onClose} aria-label={t('Close')} className="p-2 -m-2 text-gray-500 hover:text-[#0B0B0B] transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -745,6 +771,7 @@ export const UsageLimitModal: React.FC<{
   reason: 'exhausted' | 'insufficient' | 'unavailable';
   onClose: () => void;
 }> = ({ isOpen, tier, reason, onClose }) => {
+  const { t } = useT();
   const navigate = useNavigate();
   const { refreshProfile } = useAuth();
   const [retrying, setRetrying] = useState(false);
@@ -760,11 +787,11 @@ export const UsageLimitModal: React.FC<{
     return (
       <Modal onClose={onClose} size="sm">
         <div className="w-2 h-2 rounded-full bg-[#FF0000] mb-8" />
-        <h3 className="text-2xl font-bold mb-4 tracking-tight">We couldn't load your account</h3>
-        <p className="text-gray-500 font-medium mb-8 leading-relaxed">Your token balance could not be read, so this run was not started. Check your connection and try again.</p>
+        <h3 className="text-2xl font-bold mb-4 tracking-tight">{t("We couldn't load your account")}</h3>
+        <p className="text-gray-500 font-medium mb-8 leading-relaxed">{t('Your token balance could not be read, so this run was not started. Check your connection and try again.')}</p>
         <div className="flex flex-col gap-4">
-          <PrimaryButton onClick={retry} disabled={retrying} className="w-full">{retrying ? 'Retrying…' : 'Retry'}</PrimaryButton>
-          <button onClick={onClose} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest py-3 transition-colors">Close</button>
+          <PrimaryButton onClick={retry} disabled={retrying} className="w-full">{retrying ? t('Retrying…') : t('Retry')}</PrimaryButton>
+          <button onClick={onClose} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest py-3 transition-colors">{t('Close')}</button>
         </div>
       </Modal>
     );
@@ -783,36 +810,36 @@ export const UsageLimitModal: React.FC<{
   if (isFree) {
     if (reason === 'exhausted') {
       content = {
-        title: 'You’ve used your free tokens',
-        body: `Your Free allowance is a one-time balance and does not refill.\nUpgrade to Pro to get ${PRO_TOKENS} tokens every month and keep running analyses.`,
-        primaryCTA: `Upgrade to Pro, $${PRO_PRICE}/month`,
-        secondaryCTA: 'Not now',
-        hint: 'Tokens are only used when analyses complete successfully.',
+        title: t('You’ve used your free tokens'),
+        body: t('Your Free allowance is a one-time balance and does not refill.\nUpgrade to Pro to get {tokens} tokens every month and keep running analyses.', { tokens: PRO_TOKENS }),
+        primaryCTA: t('Upgrade to Pro, ${price}/month', { price: PRO_PRICE }),
+        secondaryCTA: t('Not now'),
+        hint: t('Tokens are only used when analyses complete successfully.'),
       };
     } else {
       content = {
-        title: 'This analysis needs more tokens',
-        body: 'This tool requires more tokens than are available on the Free plan.\nUpgrade to Pro to unlock full access and monthly tokens.',
-        primaryCTA: 'Upgrade to Pro',
-        secondaryCTA: 'Go back',
+        title: t('This analysis needs more tokens'),
+        body: t('This tool requires more tokens than are available on the Free plan.\nUpgrade to Pro to unlock full access and monthly tokens.'),
+        primaryCTA: t('Upgrade to Pro'),
+        secondaryCTA: t('Go back'),
         hint: '',
       };
     }
   } else if (reason === 'exhausted') {
     content = {
-      title: 'You’ve used all your tokens',
-      body: 'You’ve used your monthly tokens.\nTop up to keep running analyses instantly.',
-      primaryCTA: 'Top up tokens',
-      secondaryCTA: 'Wait for monthly reset',
-      hint: `$${STARTER_PACK.price} = ${STARTER_PACK.tokens} tokens`,
+      title: t('You’ve used all your tokens'),
+      body: t('You’ve used your monthly tokens.\nTop up to keep running analyses instantly.'),
+      primaryCTA: t('Top up tokens'),
+      secondaryCTA: t('Wait for monthly reset'),
+      hint: t('${price} = {tokens} tokens', { price: STARTER_PACK.price, tokens: STARTER_PACK.tokens }),
     };
   } else {
     content = {
-      title: 'This analysis needs more tokens',
-      body: 'Your balance is below the cost of this tool.\nTop up to run it now.',
-      primaryCTA: 'Top up tokens',
-      secondaryCTA: 'Go back',
-      hint: `$${STARTER_PACK.price} = ${STARTER_PACK.tokens} tokens`,
+      title: t('This analysis needs more tokens'),
+      body: t('Your balance is below the cost of this tool.\nTop up to run it now.'),
+      primaryCTA: t('Top up tokens'),
+      secondaryCTA: t('Go back'),
+      hint: t('${price} = {tokens} tokens', { price: STARTER_PACK.price, tokens: STARTER_PACK.tokens }),
     };
   }
 
@@ -842,20 +869,21 @@ export const TokenStatusBanner: React.FC<{
   tier: UserTier;
   tokens: number;
 }> = ({ tier, tokens }) => {
+  const { t } = useT();
   const navigate = useNavigate();
 
   if (tier === 'free') {
     return (
       <div className="w-full bg-[#1A1A1A] border border-gray-800 rounded-2xl py-3 px-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center">
         <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-          You’re on the Free plan. Upgrade to Pro to get {PRO_TOKENS} tokens every month.
+          {t('You’re on the Free plan. Upgrade to Pro to get {tokens} tokens every month.', { tokens: PRO_TOKENS })}
         </p>
         <button
           onClick={() => navigate('/pricing')}
           // #FF3333, not the brand #FF0000: on this #1A1A1A banner pure red is 4.35:1, under AA's 4.5.
           className="text-[10px] font-bold text-[#FF3333] uppercase tracking-widest hover:text-white transition-colors"
         >
-          Upgrade to Pro →
+          {t('Upgrade to Pro →')}
         </button>
       </div>
     );
@@ -868,14 +896,14 @@ export const TokenStatusBanner: React.FC<{
         <div className="flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#FF0000] animate-pulse" />
           <p className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest">
-            You’re running low on tokens. Top up {STARTER_PACK.tokens} tokens for ${STARTER_PACK.price} to avoid interruptions.
+            {t('You’re running low on tokens. Top up {tokens} tokens for ${price} to avoid interruptions.', { tokens: STARTER_PACK.tokens, price: STARTER_PACK.price })}
           </p>
         </div>
         <button
           onClick={() => navigate('/store')}
           className="text-[10px] font-bold text-white uppercase tracking-widest hover:text-[#FF0000] transition-colors"
         >
-          Top up tokens →
+          {t('Top up tokens →')}
         </button>
       </div>
     );
@@ -885,20 +913,23 @@ export const TokenStatusBanner: React.FC<{
 };
 
 // 15. UPGRADE CARD (DASHBOARD)
-export const UpgradeCard: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+export const UpgradeCard: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const { t } = useT();
+  return (
   <Card className="!bg-[#E00000] !text-white !border-none shadow-2xl shadow-[#FF0000]/20 hover:scale-[1.01] transition-transform cursor-pointer" onClick={onClick}>
     <div className="flex flex-col h-full justify-between">
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest mb-8 opacity-60">Pro plan</p>
-        <h3 className="text-3xl font-bold tracking-tight mb-8 leading-tight">Upgrade to Pro to keep working without interruption.</h3>
+        <p className="text-[10px] font-bold uppercase tracking-widest mb-8 opacity-60">{t('Pro plan')}</p>
+        <h3 className="text-3xl font-bold tracking-tight mb-8 leading-tight">{t('Upgrade to Pro to keep working without interruption.')}</h3>
       </div>
       <div className="flex items-center gap-4">
-        <span className="text-[11px] font-bold uppercase tracking-widest border-b border-white/40 pb-1">See plans and pricing</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest border-b border-white/40 pb-1">{t('See plans and pricing')}</span>
         <div className="w-2 h-2 rounded-full bg-white animate-ping" />
       </div>
     </div>
   </Card>
-);
+  );
+};
 
 // 15b. LOCKED FEATURE CARD (upgrade prompt shown in place of a hidden feature)
 export const LockedFeatureCard: React.FC<{
@@ -907,6 +938,7 @@ export const LockedFeatureCard: React.FC<{
   description: string;    // what unlocks
   onUpgrade?: () => void;
 }> = ({ title, planLabel, description, onUpgrade }) => {
+  const { t } = useT();
   const navigate = useNavigate();
   const go = onUpgrade || (() => navigate('/pricing'));
   return (
@@ -918,13 +950,13 @@ export const LockedFeatureCard: React.FC<{
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-gray-500">
           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
         </svg>
-        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Locked</p>
+        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('Locked')}</p>
       </div>
       <h3 className="text-xl font-bold tracking-tight mb-3">{title}</h3>
       <p className="text-sm text-gray-400 font-medium leading-relaxed mb-8">{description}</p>
       <div className="flex items-center gap-3">
         <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF0000] border-b border-[#FF0000]/30 pb-1 group-hover:text-white transition-colors">
-          Upgrade to {planLabel} →
+          {t('Upgrade to {plan} →', { plan: planLabel })}
         </span>
       </div>
     </div>
@@ -945,6 +977,7 @@ export const ExportControls: React.FC<{
   /** The result's saveError, when the analysis ran but could not be written to History. */
   unsaved?: string;
 }> = ({ onCopy, onExportText, onExportCSV, onExportPDF, isPro, tone = 'light', unsaved }) => {
+  const { t } = useT();
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [pdfState, setPdfState] = useState<'idle' | 'busy' | 'fail'>('idle');
 
@@ -980,28 +1013,28 @@ export const ExportControls: React.FC<{
     // of interior on a 390px screen, and Card's overflow-hidden made the last buttons unreachable.
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 p-4 rounded-2xl border ${tone === 'dark' ? 'bg-[#121212] border-gray-800' : 'bg-gray-50/50 border-gray-100'}`}>
       <button onClick={handleCopy} className={`${btn} flex items-center gap-2 ${copyState === 'fail' ? '!text-[#FF0000]' : ''}`}>
-        {copyState === 'ok' ? 'Text copied' : copyState === 'fail' ? 'Copy failed' : 'Copy to clipboard'}
+        {copyState === 'ok' ? t('Text copied') : copyState === 'fail' ? t('Copy failed') : t('Copy to clipboard')}
       </button>
 
       {isPro && (
         <>
           <div className={divider} />
-          <button onClick={onExportText} className={btn}>Export TXT</button>
+          <button onClick={onExportText} className={btn}>{t('Export TXT')}</button>
           {onExportCSV && (
             <>
               <div className={divider} />
-              <button onClick={onExportCSV} className={btn}>Export CSV</button>
+              <button onClick={onExportCSV} className={btn}>{t('Export CSV')}</button>
             </>
           )}
           <div className={divider} />
           <button onClick={handlePdf} disabled={pdfState === 'busy'} className={`${btn} ${pdfState === 'fail' ? '!text-[#FF0000]' : ''} disabled:opacity-60`}>
-            {pdfState === 'busy' ? 'Preparing PDF…' : pdfState === 'fail' ? 'PDF failed' : 'Export PDF'}
+            {pdfState === 'busy' ? t('Preparing PDF…') : pdfState === 'fail' ? t('PDF failed') : t('Export PDF')}
           </button>
         </>
       )}
       {unsaved && (
         <span className="basis-full text-[10px] font-bold text-[#FF0000] uppercase tracking-widest" role="alert">
-          Not saved to History ({unsaved}). Export it now if you need to keep it.
+          {t('Not saved to History ({reason}). Export it now if you need to keep it.', { reason: unsaved })}
         </span>
       )}
     </div>
@@ -1010,7 +1043,8 @@ export const ExportControls: React.FC<{
 
 // 16a. COPY BUTTON. The per-item "Copy hook" / "Copy rewrite" buttons gave no feedback at all, so
 // a blocked clipboard (insecure context, some in-app browsers) looked identical to success.
-export const CopyButton: React.FC<{ text: string; label?: string; className?: string }> = ({ text, label = 'Copy', className = '' }) => {
+export const CopyButton: React.FC<{ text: string; label?: string; className?: string }> = ({ text, label, className = '' }) => {
+  const { t } = useT();
   const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle');
   const copy = async () => {
     let done = false;
@@ -1020,7 +1054,7 @@ export const CopyButton: React.FC<{ text: string; label?: string; className?: st
   };
   return (
     <button type="button" onClick={copy} className={`${className} ${state === 'fail' ? '!text-[#FF0000]' : ''}`}>
-      {state === 'ok' ? 'Copied' : state === 'fail' ? 'Copy failed' : label}
+      {state === 'ok' ? t('Copied') : state === 'fail' ? t('Copy failed') : (label ?? t('Copy'))}
     </button>
   );
 };
@@ -1051,7 +1085,8 @@ export const ConfirmTapButton: React.FC<{
   confirmLabel?: string;
   disabled?: boolean;
   className?: string;
-}> = ({ onConfirm, label = 'Delete', confirmLabel = 'Confirm delete', disabled, className = '' }) => {
+}> = ({ onConfirm, label, confirmLabel, disabled, className = '' }) => {
+  const { t } = useT();
   const { armed, tap } = useConfirmTap(onConfirm);
   return (
     <button
@@ -1061,7 +1096,7 @@ export const ConfirmTapButton: React.FC<{
       aria-pressed={armed}
       className={`${className} ${armed ? '!text-[#FF0000]' : ''}`}
     >
-      {armed ? confirmLabel : label}
+      {armed ? (confirmLabel ?? t('Confirm delete')) : (label ?? t('Delete'))}
     </button>
   );
 };
@@ -1116,7 +1151,7 @@ export const LedgerRow: React.FC<{
   <div className="p-5 sm:p-6 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between gap-6 hover:bg-gray-100 transition-colors">
     <div className="flex flex-col gap-1 min-w-0">
       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">
-        {when.toLocaleDateString()} · {when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        {formatDate(when, { year: 'numeric', month: 'numeric', day: 'numeric' })} · {formatDate(when, { hour: '2-digit', minute: '2-digit' })}
       </p>
       <p className="text-sm font-bold text-[#0B0B0B] truncate">{title}</p>
       {detail && <p className="text-xs text-gray-500 font-medium truncate">{detail}</p>}
@@ -1126,6 +1161,7 @@ export const LedgerRow: React.FC<{
 );
 
 const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }> = ({ kind, onClose }) => {
+  const { t } = useT();
   const { user } = useAuth();
   const [logs, setLogs] = useState<ActionLogEntry[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -1138,7 +1174,7 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
       ? getUserActionLogs(user.uid).then(setLogs)
       : getUserPaymentHistory(user.uid).then(setPayments);
     load
-      .catch(() => setError('We could not load these records. Please try again.'))
+      .catch(() => setError(t('We could not load these records. Please try again.')))
       .finally(() => setLoading(false));
   }, [user, kind]);
 
@@ -1148,7 +1184,7 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
   return (
     <Modal
       onClose={onClose}
-      title={isTokens ? 'Token usage history' : 'Payment receipts'}
+      title={isTokens ? t('Token usage history') : t('Payment receipts')}
       scrollBody
       footer={
         <div className="text-center">
@@ -1157,11 +1193,11 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
               onClick={() => downloadAsCSV('MarketBrainOS_Billing_History', paymentsToCSV(payments))}
               className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors mb-3"
             >
-              Export CSV
+              {t('Export CSV')}
             </button>
           )}
           <p className="text-[10px] text-gray-500">
-            {isTokens ? 'All records are server-verified.' : 'Token packs add tokens that never expire.'}
+            {isTokens ? t('All records are server-verified.') : t('Token packs add tokens that never expire.')}
           </p>
         </div>
       }
@@ -1176,7 +1212,7 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
         <ErrorMessage message={error} />
       ) : count === 0 ? (
         <div className="py-16 text-center text-gray-500 font-medium">
-          {isTokens ? 'No token usage recorded yet.' : 'No payments yet.'}
+          {isTokens ? t('No token usage recorded yet.') : t('No payments yet.')}
         </div>
       ) : isTokens ? (
         <div className="space-y-3">
@@ -1188,21 +1224,21 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
               <LedgerRow
                 key={log.id}
                 when={date}
-                title={isTopUp ? 'Token purchase' : log.module || 'System action'}
-                detail={isTopUp ? 'Account top-up' : log.action || 'Analysis'}
+                title={isTopUp ? t('Token purchase') : log.module || t('System action')}
+                detail={isTopUp ? t('Account top-up') : log.action || t('Analysis')}
                 right={
                   isFailure ? (
                     <div>
-                      <Badge tone="neutral" className="mb-1">Refunded</Badge>
-                      <p className="text-xs font-bold text-gray-500 line-through">{log.tokens_used} tokens</p>
+                      <Badge tone="neutral" className="mb-1">{t('Refunded')}</Badge>
+                      <p className="text-xs font-bold text-gray-500 line-through">{t('{n} tokens', { n: log.tokens_used ?? '' })}</p>
                     </div>
                   ) : isTopUp ? (
                     <div>
-                      <p className="text-sm font-black text-green-700">+{log.tokens_added ?? STARTER_PACK.tokens} tokens</p>
+                      <p className="text-sm font-black text-green-700">+{t('{n} tokens', { n: log.tokens_added ?? STARTER_PACK.tokens })}</p>
                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{topUpLogPrice(log, STARTER_PACK.price)}</p>
                     </div>
                   ) : (
-                    <p className="text-sm font-black text-[#0B0B0B]">-{log.tokens_used} tokens</p>
+                    <p className="text-sm font-black text-[#0B0B0B]">-{t('{n} tokens', { n: log.tokens_used ?? '' })}</p>
                   )
                 }
               />
@@ -1219,16 +1255,16 @@ const LedgerModal: React.FC<{ kind: 'tokens' | 'payments'; onClose: () => void }
                 key={payment.id}
                 when={v.date || toDate(payment.created_at)}
                 title={v.label}
-                detail={<span className="font-mono">Ref: {v.reference || 'N/A'}</span>}
+                detail={<span className="font-mono">{t('Ref: {ref}', { ref: v.reference || t('N/A') })}</span>}
                 right={
                   isFailed ? (
                     <div>
-                      <Badge tone="red" className="mb-1">Failed</Badge>
+                      <Badge tone="red" className="mb-1">{t('Failed')}</Badge>
                       <p className="text-xs font-bold text-gray-500 line-through">{v.display}</p>
                     </div>
                   ) : (
                     <div>
-                      {payment.tokens_credited ? <p className="text-sm font-black text-green-700">+{payment.tokens_credited} tokens</p> : null}
+                      {payment.tokens_credited ? <p className="text-sm font-black text-green-700">+{t('{n} tokens', { n: payment.tokens_credited })}</p> : null}
                       <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{v.display} {v.currency}</p>
                     </div>
                   )

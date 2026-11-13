@@ -13,6 +13,7 @@
 // either way - the server did the work - and the pages say so.
 
 import { useCallback, useRef, useState } from 'react';
+import { msg } from '../i18n/core';
 
 export const useRunGuard = () => {
   const counter = useRef(0);
@@ -40,5 +41,5 @@ export const useRunGuard = () => {
   return { start, settle, isCurrent, stopWaiting, inFlight };
 };
 
-/** Shown under a Run button while an abandoned run is still finishing. */
-export const IN_FLIGHT_NOTE = 'Your previous run is still finishing on the server and its tokens are spent. You can start another once it completes.';
+/** Shown under a Run button while an abandoned run is still finishing. Translated where shown: t(IN_FLIGHT_NOTE). */
+export const IN_FLIGHT_NOTE = msg('Your previous run is still finishing on the server and its tokens are spent. You can start another once it completes.');

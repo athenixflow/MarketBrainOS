@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Card, EmptyState, ErrorMessage, Skeleton } from '../UI';
 import { Workspace, WorkspaceActivity } from '../../types';
 import { getWorkspaceActivity } from '../../services/persistenceService';
+import { useT } from '../../i18n/react';
+import { formatDate } from '../../i18n/core';
 
 const TYPE_COLORS: Record<string, string> = {
   workspace_created: 'bg-indigo-500', analysis_created: 'bg-blue-500', report_generated: 'bg-cyan-500',
@@ -11,6 +13,7 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 const TeamActivity: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
+  const { t } = useT();
   const [items, setItems] = useState<WorkspaceActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +25,7 @@ const TeamActivity: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
     setError(null);
     getWorkspaceActivity(workspace.id, 100)
       .then((rows) => { if (!cancelled) setItems(rows); })
-      .catch(() => { if (!cancelled) setError('We could not load the activity feed. Please try again.'); })
+      .catch(() => { if (!cancelled) setError(t('We could not load the activity feed. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspace.id, reloadTick]);
@@ -34,11 +37,11 @@ const TeamActivity: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
       </div>
     );
   }
-  if (error) return <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />;
-  if (items.length === 0) return <EmptyState card message="No activity yet" submessage="Workspace events appear here as your team works." />;
+  if (error) return <ErrorMessage message={error} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />;
+  if (items.length === 0) return <EmptyState card message={t('No activity yet')} submessage={t('Workspace events appear here as your team works.')} />;
 
   return (
-    <Card title="Activity Feed">
+    <Card title={t('Activity Feed')}>
       <div className="space-y-4">
         {items.map(ev => (
           <div key={ev.id} className="flex items-start gap-3">
@@ -46,7 +49,7 @@ const TeamActivity: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
             <div className="min-w-0">
               <p className="text-sm font-medium text-gray-700">{ev.summary}</p>
               <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">
-                {ev.actor_name || 'Someone'} · {ev.created_at ? new Date(ev.created_at).toLocaleString() : ''}
+                {ev.actor_name || t('Someone')} · {ev.created_at ? formatDate(ev.created_at, { dateStyle: 'medium', timeStyle: 'short' }) : ''}
               </p>
             </div>
           </div>

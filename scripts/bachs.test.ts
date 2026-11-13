@@ -586,7 +586,8 @@ ok(!usesAccountCurrency("const [currency, setCurrency] = useState<Currency>(defa
 for (const f of ['components/SubscriptionPanel.tsx', 'components/TokenStore.tsx']) {
   ok(/<CurrencyToggle\b/.test(code(src(f))), `${f}: the currency buttons are the shared, named CurrencyToggle`);
 }
-ok(/\{c === 'NGN' \? '₦ Naira' : '\$ Dollars'\}/.test(code(src('components/CurrencyToggle.tsx'))), 'CurrencyToggle labels each button with the currency name, not a bare symbol');
+// The labels may be wrapped for translation (t('₦ Naira')); the names themselves must still be there.
+ok(/\{c === 'NGN' \? (?:t\()?'₦ Naira'\)? : (?:t\()?'\$ Dollars'\)?\}/.test(code(src('components/CurrencyToggle.tsx'))), 'CurrencyToggle labels each button with the currency name, not a bare symbol');
 /* No Enterprise pass exists, so in naira mode its button must not promise "30 days": the "— 30 days" label
    is for plans that have a naira price in the pricing config. */
 const pricingSrc = code(src('pages/Pricing.tsx'));

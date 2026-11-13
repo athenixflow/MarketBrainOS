@@ -13,6 +13,7 @@
 
 import type { ToolAnalysisResult, ResultItem } from '../types';
 import { asText } from './resultItems';
+import { t, getLang, formatDate } from '../i18n/core';
 
 // ---------------------------------------------------------------------------------------------
 // Text safety
@@ -58,8 +59,8 @@ export type PdfBlock =
 const itemBlock = (item: ResultItem): PdfBlock => {
   if (typeof item === 'string') return { kind: 'item', headline: item };
   const lines: string[] = [];
-  if (item.evidence) lines.push(`Why it matters: ${asText(item.evidence)}`);
-  if (item.action) lines.push(`Do this: ${asText(item.action)}`);
+  if (item.evidence) lines.push(t('Why it matters: {text}', { text: asText(item.evidence) }));
+  if (item.action) lines.push(t('Do this: {text}', { text: asText(item.action) }));
   return { kind: 'item', headline: asText(item), lines };
 };
 
@@ -67,12 +68,12 @@ const itemBlock = (item: ResultItem): PdfBlock => {
 export const resultToBlocks = (result: ToolAnalysisResult): PdfBlock[] => {
   const blocks: PdfBlock[] = [];
   const badges: string[] = [];
-  if (typeof result.score === 'number') badges.push(`Score: ${result.score}/100`);
-  if (result.verdict) badges.push(`Verdict: ${result.verdict}`);
+  if (typeof result.score === 'number') badges.push(t('Score: {score}/100', { score: result.score }));
+  if (result.verdict) badges.push(t('Verdict: {verdict}', { verdict: result.verdict }));
   if (badges.length) blocks.push({ kind: 'para', text: badges.join('   |   '), tone: 'strong' });
 
   if (result.summary) {
-    blocks.push({ kind: 'heading', text: 'Executive Summary' });
+    blocks.push({ kind: 'heading', text: t('Executive Summary') });
     blocks.push({ kind: 'para', text: result.summary });
   }
   for (const section of result.sections || []) {
@@ -101,12 +102,12 @@ export const textToBlocks = (text: string): PdfBlock[] => {
   for (const raw of lines) {
     const line = raw.trimEnd();
     if (!line.trim()) { flush(); continue; }
-    const t = line.trim();
-    const isHeading = t.length <= 80 && /[A-Z]/.test(t) && t === t.toUpperCase() && !/^[-"]/.test(t);
-    if (isHeading) { flush(); blocks.push({ kind: 'heading', text: t }); continue; }
-    if (/^- /.test(t)) { flush(); item = { headline: t.slice(2), lines: [] }; continue; }
-    if (item) { item.lines.push(t); continue; }
-    para.push(t);
+    const tl = line.trim();
+    const isHeading = tl.length <= 80 && /[A-Z]/.test(tl) && tl === tl.toUpperCase() && !/^[-"]/.test(tl);
+    if (isHeading) { flush(); blocks.push({ kind: 'heading', text: tl }); continue; }
+    if (/^- /.test(tl)) { flush(); item = { headline: tl.slice(2), lines: [] }; continue; }
+    if (item) { item.lines.push(tl); continue; }
+    para.push(tl);
   }
   flush();
   return blocks;
@@ -222,13 +223,15 @@ class Layout {
       this.doc.setTextColor(150, 150, 150);
       const y = PAGE.h - MARGIN + 6;
       this.doc.text(label, MARGIN, y);
-      this.doc.text(`Page ${i} of ${total}`, MARGIN + CONTENT_W, y, { align: 'right' });
+      this.doc.text(t('Page {i} of {total}', { i, total }), MARGIN + CONTENT_W, y, { align: 'right' });
     }
   }
 }
 
 const dateLabel = (): string =>
-  new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  getLang() === 'en'
+    ? new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : formatDate(new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Lays out `blocks` under `title` and returns the finished PDF bytes. */
 export const renderPdf = async (title: string, blocks: PdfBlock[]): Promise<ArrayBuffer> => {
@@ -236,7 +239,7 @@ export const renderPdf = async (title: string, blocks: PdfBlock[]): Promise<Arra
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
   doc.setProperties({ title: sanitizeForPdf(title), creator: 'MarketBrainOS' });
 
-  const meta = `MarketBrainOS Intelligence Report  |  Generated ${dateLabel()}`;
+  const meta = t('MarketBrainOS Intelligence Report  |  Generated {date}', { date: dateLabel() });
   const layout = new Layout(doc);
   layout.title(sanitizeForPdf(title), meta);
 

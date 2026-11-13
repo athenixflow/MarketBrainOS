@@ -138,7 +138,8 @@ for (const [file, label] of [
 /* The generic path must ignore a key that is not a field of the tool it landed on, rather
    than stuffing it into the values map where nothing will ever render it. */
 const toolPage = blank(read('components/ToolPage.tsx'));
-ok(/if \(key in v\) v\[key\] = value;/.test(toolPage),
+// The prefill value may be translated on the way in (t(value)); the key check is what matters.
+ok(/if \(key in v\) v\[key\] = (?:t\()?value\)?;/.test(toolPage),
   'a key that is not a field of this tool is dropped, not stored');
 ok(/example\.path !== `\/\$\{config\.slug\}`/.test(toolPage),
   "and an example meant for another tool does not prefill this one");

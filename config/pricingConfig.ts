@@ -1,3 +1,5 @@
+import { msg } from '../i18n/core';
+
 // Client mirror of the server pricing config (functions/src/index.ts DEFAULT_PRICING_CONFIG).
 // Source of truth for the pricing page, token store, Billing Center and admin pricing editor when
 // the live `pricing_config/global` Firestore doc is absent. Keep the numbers in sync with the server
@@ -62,11 +64,11 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
      * customer stayed on Free and topped up forever. Packs now start at $0.10 a token,
      * above every plan's included rate, and the ladder rewards subscribing.
      */
-    { id: 'starter',    label: 'Starter Pack',    tokens: 100,   price: 10,  priceNgn: 5000 },
-    { id: 'growth',     label: 'Growth Pack',     tokens: 500,   price: 40,  priceNgn: 20000 },
-    { id: 'business',   label: 'Business Pack',   tokens: 1500,  price: 100, priceNgn: 50000 },
-    { id: 'agency',     label: 'Agency Pack',     tokens: 5000,  price: 300, priceNgn: 150000 },
-    { id: 'enterprise', label: 'Enterprise Pack', tokens: 10000, price: 500, priceNgn: 250000 },
+    { id: 'starter',    label: msg('Starter Pack'),    tokens: 100,   price: 10,  priceNgn: 5000 },
+    { id: 'growth',     label: msg('Growth Pack'),     tokens: 500,   price: 40,  priceNgn: 20000 },
+    { id: 'business',   label: msg('Business Pack'),   tokens: 1500,  price: 100, priceNgn: 50000 },
+    { id: 'agency',     label: msg('Agency Pack'),     tokens: 5000,  price: 300, priceNgn: 150000 },
+    { id: 'enterprise', label: msg('Enterprise Pack'), tokens: 10000, price: 500, priceNgn: 250000 },
   ],
   toolCosts: {
     AngleMiner_Generate: 3, AngleMiner_Improve: 1, ConversionDoctor_Audit: 4, TestLab_Simulation: 5,
@@ -113,31 +115,32 @@ export const mergeLivePricing = (base: PricingConfig, stored: unknown): PricingC
 };
 
 // Presentation metadata for the 5-plan pricing page (capacity blurbs + feature bullets).
+// Every string is marked with msg() here and translated where shown: t(meta.name), t(meta.features[i])…
 export const PLAN_META: Record<Tier, { name: string; tagline: string; capacity: string[]; features: string[] }> = {
   free: {
-    name: 'Free', tagline: 'Get started',
-    capacity: ['1 user'],
-    features: ['Limited analysis history', 'Limited reports', 'Basic platform access'],
+    name: msg('Free'), tagline: msg('Get started'),
+    capacity: [msg('1 user')],
+    features: [msg('Limited analysis history'), msg('Limited reports'), msg('Basic platform access')],
   },
   pro: {
-    name: 'Pro', tagline: 'For solo operators',
-    capacity: ['1 user'],
-    features: ['Full access to core tools', 'Unlimited analysis history', 'Advanced reports', 'Token top-ups'],
+    name: msg('Pro'), tagline: msg('For solo operators'),
+    capacity: [msg('1 user')],
+    features: [msg('Full access to core tools'), msg('Unlimited analysis history'), msg('Advanced reports'), msg('Token top-ups')],
   },
   team: {
-    name: 'Team Workspace', tagline: 'For small teams',
-    capacity: ['1 workspace', 'Up to 10 members'],
-    features: ['Shared workspace & reports', 'Team collaboration', 'Activity tracking', 'Workspace analytics'],
+    name: msg('Team Workspace'), tagline: msg('For small teams'),
+    capacity: [msg('1 workspace'), msg('Up to 10 members')],
+    features: [msg('Shared workspace & reports'), msg('Team collaboration'), msg('Activity tracking'), msg('Workspace analytics')],
   },
   agency: {
-    name: 'Agency', tagline: 'For agencies',
-    capacity: ['Up to 5 workspaces', 'Up to 10 members each', 'Max 50 members'],
-    features: ['Agency dashboard', 'Client management', 'Cross-workspace visibility', 'Agency reporting'],
+    name: msg('Agency'), tagline: msg('For agencies'),
+    capacity: [msg('Up to 5 workspaces'), msg('Up to 10 members each'), msg('Max 50 members')],
+    features: [msg('Agency dashboard'), msg('Client management'), msg('Cross-workspace visibility'), msg('Agency reporting')],
   },
   enterprise: {
-    name: 'Enterprise', tagline: 'For organizations',
-    capacity: ['Up to 5 agencies', '5 workspaces / agency', 'Max 250 members'],
-    features: ['Enterprise dashboard & analytics', 'Executive visibility', 'Multi-agency oversight', 'Priority support'],
+    name: msg('Enterprise'), tagline: msg('For organizations'),
+    capacity: [msg('Up to 5 agencies'), msg('5 workspaces / agency'), msg('Max 250 members')],
+    features: [msg('Enterprise dashboard & analytics'), msg('Executive visibility'), msg('Multi-agency oversight'), msg('Priority support')],
   },
 };
 

@@ -3,6 +3,7 @@ import { AngleMinerResults, TestLabResults, AuditResult, ToolAnalysisResult, Res
 import { asText, resolveWinner } from './resultItems';
 import { buildResultPdf, buildTextPdf } from './pdfReport';
 import { paymentCsvRows } from './payments';
+import { t } from '../i18n/core';
 
 // Result items are either plain strings (legacy) or structured { insight, evidence, action }.
 // This flattens them for the text/CSV formats. The headline goes through the shared asText() rather
@@ -12,8 +13,8 @@ import { paymentCsvRows } from './payments';
 const itemToText = (item: ResultItem): string => {
   if (typeof item === 'string') return item;
   const parts = [asText(item)];
-  if (item.evidence) parts.push(`Why: ${asText(item.evidence)}`);
-  if (item.action) parts.push(`Action: ${asText(item.action)}`);
+  if (item.evidence) parts.push(t('Why: {text}', { text: asText(item.evidence) }));
+  if (item.action) parts.push(t('Action: {text}', { text: asText(item.action) }));
   return parts.filter(Boolean).join(' — ');
 };
 
@@ -79,10 +80,10 @@ export const downloadAsCSV = (filename: string, rows: (string | number)[][]) =>
 
 /** Flatten a universal ToolAnalysisResult into CSV rows (Section,Item). */
 export const toolResultToCSV = (result: ToolAnalysisResult): (string | number)[][] => {
-  const rows: (string | number)[][] = [['Section', 'Item']];
-  if (typeof result.score === 'number') rows.push(['Score', `${result.score}/100`]);
-  if (result.verdict) rows.push(['Verdict', result.verdict]);
-  if (result.summary) rows.push(['Executive Summary', result.summary]);
+  const rows: (string | number)[][] = [[t('Section'), t('Item')]];
+  if (typeof result.score === 'number') rows.push([t('Score'), `${result.score}/100`]);
+  if (result.verdict) rows.push([t('Verdict'), result.verdict]);
+  if (result.summary) rows.push([t('Executive Summary'), result.summary]);
   (result.sections || []).forEach(section => {
     (section.items || []).forEach(item => rows.push([section.title, itemToText(item)]));
   });
@@ -124,20 +125,20 @@ export const exportTextPdf = (title: string, text: string): Promise<void> =>
   exportPdf(title, () => buildTextPdf(title, text));
 
 export const formatAngleMinerExport = (results: AngleMinerResults): string => {
-  let output = "ANGLEMINER X: STRATEGIC MARKETING ANGLES\n\n";
+  let output = t('ANGLEMINER X: STRATEGIC MARKETING ANGLES') + '\n\n';
 
   const angles = results.angles || [];
   // Group by angle type for a readable report.
   const byType: Record<string, typeof angles> = {};
   angles.forEach(a => {
-    const t = a.type || 'Emotional';
-    (byType[t] = byType[t] || []).push(a);
+    const ty = a.type || 'Emotional';
+    (byType[ty] = byType[ty] || []).push(a);
   });
 
   Object.keys(byType).forEach(type => {
-    output += `${type.toUpperCase()} ANGLES\n`;
+    output += t('{type} ANGLES', { type: t(type).toUpperCase() }) + '\n';
     byType[type].forEach(a => {
-      output += `- ${a.title}\n  Hook: "${a.improved || a.hook}"\n  Rationale: ${a.rational}\n\n`;
+      output += `- ${a.title}\n  ${t('Hook: "{text}"', { text: a.improved || a.hook })}\n  ${t('Rationale: {text}', { text: a.rational })}\n\n`;
     });
   });
 
@@ -145,9 +146,9 @@ export const formatAngleMinerExport = (results: AngleMinerResults): string => {
   // variations they had spent tokens generating.
   const hooks = results.hooks || [];
   if (hooks.length > 0) {
-    output += `\nPLATFORM-READY HOOKS\n`;
+    output += '\n' + t('PLATFORM-READY HOOKS') + '\n';
     hooks.forEach(h => {
-      const label = [h.channel, h.platform].filter(Boolean).join(' · ') || 'General';
+      const label = [h.channel, h.platform].filter(Boolean).join(' · ') || t('General');
       output += `- [${label}] "${h.short}"\n  ${h.expanded}\n\n`;
     });
   }
@@ -157,46 +158,46 @@ export const formatAngleMinerExport = (results: AngleMinerResults): string => {
 
 export const formatTestLabExport = (results: TestLabResults): string => {
   const winner = resolveWinner(results.variants, results.winnerLabel);
-  let output = "TESTLAB PRO: COMPARATIVE REVIEW\n\n";
+  let output = t('TESTLAB PRO: COMPARATIVE REVIEW') + '\n\n';
 
-  output += `STRONGEST VARIATION: ${results.winnerLabel}\n`;
-  output += `WINNING SCORE: ${winner?.score}\n\n`;
+  output += t('STRONGEST VARIATION: {label}', { label: results.winnerLabel }) + '\n';
+  output += t('WINNING SCORE: {score}', { score: winner?.score ?? '' }) + '\n\n';
   
-  output += "VARIANT CONTENT:\n";
+  output += t('VARIANT CONTENT:') + '\n';
   output += `"${winner?.text}"\n\n`;
   
-  output += "EXPLANATION:\n";
+  output += t('EXPLANATION:') + '\n';
   output += results.explanation + "\n";
   
   return output;
 };
 
 export const formatConversionDoctorExport = (result: AuditResult): string => {
-  let output = "CONVERSION DOCTOR ELITE: DIAGNOSTIC AUDIT\n\n";
+  let output = t('CONVERSION DOCTOR ELITE: DIAGNOSTIC AUDIT') + '\n\n';
   
-  output += `FINAL CONVERSION GRADE: ${result.score}\n\n`;
+  output += t('FINAL CONVERSION GRADE: {score}', { score: result.score }) + '\n\n';
   
-  output += "EXECUTIVE SUMMARY\n";
+  output += t('EXECUTIVE SUMMARY') + '\n';
   output += result.summary + "\n\n";
   
   // Guarded: a missing issues/fixes array previously threw mid-export, so the user got no file at all.
   const issues = result.issues || [];
   const fixes = result.fixes || [];
 
-  output += "KEY CONVERSION ISSUES\n";
-  output += issues.length === 0 ? "None identified.\n\n" : "";
+  output += t('KEY CONVERSION ISSUES') + '\n';
+  output += issues.length === 0 ? t('None identified.') + '\n\n' : "";
   issues.forEach(i => {
-    output += `- Issue: ${i.blocker}\n  Impact: ${i.impact}\n\n`;
+    output += `- ${t('Issue: {text}', { text: i.blocker })}\n  ${t('Impact: {text}', { text: i.impact })}\n\n`;
   });
 
-  output += "RECOMMENDED FIXES\n";
-  output += fixes.length === 0 ? "None identified.\n\n" : "";
+  output += t('RECOMMENDED FIXES') + '\n';
+  output += fixes.length === 0 ? t('None identified.') + '\n\n' : "";
   fixes.forEach(f => {
-    output += `- Action: ${f.what}\n  Implementation: ${f.how}\n  Result: ${f.expectedResult}\n\n`;
+    output += `- ${t('Action: {text}', { text: f.what })}\n  ${t('Implementation: {text}', { text: f.how })}\n  ${t('Result: {text}', { text: f.expectedResult })}\n\n`;
   });
   
   if (result.rewrites && result.rewrites.length > 0) {
-    output += "REWRITTEN ASSETS\n";
+    output += t('REWRITTEN ASSETS') + '\n';
     result.rewrites.forEach(r => {
       output += `${r.label.toUpperCase()}:\n"${r.text}"\n\n`;
     });
@@ -207,12 +208,12 @@ export const formatConversionDoctorExport = (result: AuditResult): string => {
 
 export const formatToolResult = (title: string, result: ToolAnalysisResult): string => {
   let output = `${title.toUpperCase()}\n\n`;
-  if (typeof result.score === 'number') output += `SCORE: ${result.score}/100\n`;
-  if (result.verdict) output += `VERDICT: ${result.verdict}\n`;
+  if (typeof result.score === 'number') output += t('SCORE: {score}/100', { score: result.score }) + '\n';
+  if (result.verdict) output += t('VERDICT: {verdict}', { verdict: result.verdict }) + '\n';
   if (result.score !== undefined || result.verdict) output += `\n`;
 
   if (result.summary) {
-    output += "EXECUTIVE SUMMARY\n";
+    output += t('EXECUTIVE SUMMARY') + '\n';
     output += result.summary + "\n\n";
   }
 
@@ -231,19 +232,19 @@ export const formatWorkflowExport = (data: {
   conversionScore: number, 
   finalAssets: { headline: string, cta: string, offer: string } 
 }): string => {
-  let output = "WORKFLOW ENGINE: INTEGRATED STRATEGY SUMMARY\n\n";
+  let output = t('WORKFLOW ENGINE: INTEGRATED STRATEGY SUMMARY') + '\n\n';
   
-  output += "WINNING STRATEGIC ANGLE\n";
+  output += t('WINNING STRATEGIC ANGLE') + '\n';
   output += `"${data.angle}"\n\n`;
   
-  output += "PERFORMANCE BENCHMARKS\n";
-  output += `- Simulation Score: ${data.testScore}\n`;
-  output += `- Conversion Health: ${data.conversionScore}\n\n`;
+  output += t('PERFORMANCE BENCHMARKS') + '\n';
+  output += t('- Simulation Score: {score}', { score: data.testScore }) + '\n';
+  output += t('- Conversion Health: {score}', { score: data.conversionScore }) + '\n\n';
   
-  output += "FINAL IMPROVED MESSAGING\n";
-  output += `HEADLINE: ${data.finalAssets.headline}\n`;
-  output += `CALL TO ACTION: ${data.finalAssets.cta}\n`;
-  output += `LEAD OFFER: ${data.finalAssets.offer}\n`;
+  output += t('FINAL IMPROVED MESSAGING') + '\n';
+  output += t('HEADLINE: {text}', { text: data.finalAssets.headline }) + '\n';
+  output += t('CALL TO ACTION: {text}', { text: data.finalAssets.cta }) + '\n';
+  output += t('LEAD OFFER: {text}', { text: data.finalAssets.offer }) + '\n';
   
   return output;
 };

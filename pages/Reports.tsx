@@ -12,10 +12,13 @@ import { getReportsForScope } from '../services/persistenceService';
 import { PageHeader, EmptyState, Skeleton, ErrorMessage } from '../components/UI';
 import { ReportCard } from '../components/ReportCard';
 import { canExport } from '../config/access';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
 
-const LOAD_ERROR = 'We could not load your reports. Please try again.';
+const LOAD_ERROR = msg('We could not load your reports. Please try again.');
 
 const Reports: React.FC = () => {
+  const { t } = useT();
   const { user, profile } = useAuth();
   const { scope, memberships } = useScope();
   const exportsAllowed = canExport({ profile, memberships });
@@ -37,19 +40,19 @@ const Reports: React.FC = () => {
   }, [user, scope, reloadTick]);
 
   const scopeLabel =
-    scope.level === 'personal' ? 'Personal'
-    : scope.level === 'team' ? 'Team Workspace'
-    : scope.level === 'client' ? 'Client'
-    : 'Enterprise';
+    scope.level === 'personal' ? t('Personal')
+    : scope.level === 'team' ? t('Team Workspace')
+    : scope.level === 'client' ? t('Client')
+    : t('Enterprise');
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Reports"
-        subtitle={`Saved reports in your ${scopeLabel} scope. Save a report from any analysis result.`}
+        title={t('Reports')}
+        subtitle={t('Saved reports in your {scope} scope. Save a report from any analysis result.', { scope: scopeLabel })}
       />
 
-      {error && <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />}
+      {error && <ErrorMessage message={t(error)} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6" aria-busy="true">
@@ -58,11 +61,11 @@ const Reports: React.FC = () => {
       ) : !error && reports.length === 0 ? (
         <EmptyState
           card
-          message="No reports yet"
-          submessage="Run an analysis and use Save as report on the result to start building your reporting library."
+          message={t('No reports yet')}
+          submessage={t('Run an analysis and use Save as report on the result to start building your reporting library.')}
           action={
             <Link to="/" className="text-[10px] font-bold text-[#E00000] uppercase tracking-widest hover:opacity-60 transition-opacity border-b border-[#FF0000]/20 pb-1">
-              Run your first analysis →
+              {t('Run your first analysis →')}
             </Link>
           }
         />

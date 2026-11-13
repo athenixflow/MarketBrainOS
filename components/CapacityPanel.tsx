@@ -5,6 +5,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, PrimaryButton, Badge, SuccessMessage, ErrorMessage } from './UI';
+import { useT, T } from '../i18n/react';
+import { formatNumber } from '../i18n/core';
 
 export interface CapacityRow {
   label: string;
@@ -14,7 +16,8 @@ export interface CapacityRow {
   onBuy?: () => Promise<void>;
 }
 
-const CapacityPanel: React.FC<{ title?: string; rows: CapacityRow[] }> = ({ title = 'Plan capacity', rows }) => {
+const CapacityPanel: React.FC<{ title?: string; rows: CapacityRow[] }> = ({ title, rows }) => {
+  const { t } = useT();
   const [busy, setBusy] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   // Tone of `msg` is tracked here rather than inferred from the text.
@@ -24,13 +27,13 @@ const CapacityPanel: React.FC<{ title?: string; rows: CapacityRow[] }> = ({ titl
 
   const buy = async (i: number, fn: () => Promise<void>) => {
     setBusy(i); setMsg(''); setMsgErr(false);
-    try { await fn(); setMsg('Capacity added.'); setTimeout(() => setMsg(''), 3000); }
-    catch (e: any) { setMsgErr(true); setMsg(e.message || 'Purchase failed.'); }
+    try { await fn(); setMsg(t('Capacity added.')); setTimeout(() => setMsg(''), 3000); }
+    catch (e: any) { setMsgErr(true); setMsg(e.message || t('Purchase failed.')); }
     finally { setBusy(null); }
   };
 
   return (
-    <Card title={title}>
+    <Card title={title ?? t('Plan capacity')}>
       <div className="space-y-3">
         {rows.map((r, i) => {
           const full = r.used >= r.cap;
@@ -40,14 +43,14 @@ const CapacityPanel: React.FC<{ title?: string; rows: CapacityRow[] }> = ({ titl
                 <p className="text-sm font-bold text-[#0B0B0B]">{r.label}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <p className={`text-[10px] font-bold uppercase tracking-widest tabular-nums ${full ? 'text-[#E00000]' : 'text-gray-500'}`}>
-                    {r.used.toLocaleString()} of {r.cap.toLocaleString()} used
+                    {t('{used} of {cap} used', { used: formatNumber(r.used), cap: formatNumber(r.cap) })}
                   </p>
-                  {full && <Badge tone="red">Full</Badge>}
+                  {full && <Badge tone="red">{t('Full')}</Badge>}
                 </div>
               </div>
               {canBuy && r.onBuy && r.buyLabel && (
                 <PrimaryButton size="sm" onClick={() => buy(i, r.onBuy!)} disabled={busy !== null}>
-                  {busy === i ? 'Processing…' : r.buyLabel}
+                  {busy === i ? t('Processing…') : r.buyLabel}
                 </PrimaryButton>
               )}
             </div>
@@ -56,7 +59,7 @@ const CapacityPanel: React.FC<{ title?: string; rows: CapacityRow[] }> = ({ titl
       </div>
       {!canBuy && rows.some((r) => r.onBuy) && (
         <p className="mt-6 text-sm text-gray-500 font-medium">
-          Need more capacity? <Link to="/support" className="font-bold text-[#0B0B0B] hover:text-[#FF0000] transition-colors">Contact us.</Link>
+          <T k="Need more capacity? {link}" link={<Link to="/support" className="font-bold text-[#0B0B0B] hover:text-[#FF0000] transition-colors">{t('Contact us.')}</Link>} />
         </p>
       )}
       {msg && (msgErr ? <ErrorMessage message={msg} className="mt-6" /> : <SuccessMessage message={msg} className="mt-6" />)}

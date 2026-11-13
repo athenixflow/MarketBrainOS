@@ -6,6 +6,7 @@
 import React from 'react';
 import { Currency, defaultCurrency } from '../services/billing';
 import { usdChargeNote } from '../services/planActions';
+import { useT } from '../i18n/react';
 
 const CurrencyToggle: React.FC<{
   value: Currency;
@@ -14,17 +15,18 @@ const CurrencyToggle: React.FC<{
   tone?: 'dark' | 'light';
   className?: string;
 }> = ({ value, onChange, tone = 'dark', className = '' }) => {
+  const { t } = useT();
   const note = usdChargeNote(defaultCurrency(), value);
   const border = tone === 'dark' ? 'border-gray-800' : 'border-gray-200';
   const on = tone === 'dark' ? 'bg-white text-[#0B0B0B]' : 'bg-[#0B0B0B] text-white';
   const off = tone === 'dark' ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-[#0B0B0B]';
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
-      <div className="flex" role="group" aria-label="Currency">
+      <div className="flex" role="group" aria-label={t('Currency')}>
         {(['NGN', 'USD'] as Currency[]).map((c) => (
           <button key={c} type="button" onClick={() => onChange(c)} aria-pressed={value === c}
             className={`min-h-9 px-5 py-2 text-[11px] font-bold uppercase tracking-widest border ${border} first:rounded-l-xl last:rounded-r-xl transition-colors ${value === c ? on : off}`}>
-            {c === 'NGN' ? '₦ Naira' : '$ Dollars'}
+            {c === 'NGN' ? t('₦ Naira') : t('$ Dollars')}
           </button>
         ))}
       </div>

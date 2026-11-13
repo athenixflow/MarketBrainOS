@@ -8,10 +8,13 @@ import { getToolMeta } from '../../config/toolConfigs';
 import { getScoreBand } from '../../services/scoreBands';
 import AnalysisComments from './AnalysisComments';
 import { ResultItemList } from '../ResultSections';
+import { useT } from '../../i18n/react';
+import { formatDate } from '../../i18n/core';
 
 const rowAction = 'text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors';
 
 const SharedLibrary: React.FC<{ workspace: Workspace; selfUid: string; selfName: string }> = ({ workspace, selfUid, selfName }) => {
+  const { t } = useT();
   const [records, setRecords] = useState<ToolAnalysisRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +30,7 @@ const SharedLibrary: React.FC<{ workspace: Workspace; selfUid: string; selfName:
     setError(null);
     getAnalysesForScope('', { level: 'team', workspaceId: workspace.id })
       .then((rows) => { if (!cancelled) setRecords(rows); })
-      .catch((e) => { console.error(e); if (!cancelled) setError('We could not load the shared library. Please try again.'); })
+      .catch((e) => { console.error(e); if (!cancelled) setError(t('We could not load the shared library. Please try again.')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [workspace.id, reloadTick]);
@@ -60,23 +63,23 @@ const SharedLibrary: React.FC<{ workspace: Workspace; selfUid: string; selfName:
       </div>
     );
   }
-  if (error) return <ErrorMessage message={error} action={{ label: 'Retry', onClick: () => setReloadTick((t) => t + 1) }} />;
+  if (error) return <ErrorMessage message={error} action={{ label: t('Retry'), onClick: () => setReloadTick((n) => n + 1) }} />;
   if (records.length === 0) {
-    return <EmptyState card message="No shared analyses yet" submessage="Run a tool in this workspace with Shared with team selected and it appears here for everyone." />;
+    return <EmptyState card message={t('No shared analyses yet')} submessage={t('Run a tool in this workspace with Shared with team selected and it appears here for everyone.')} />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row gap-3">
-        <Input tone="dark" compact type="search" ariaLabel="Search shared analyses" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search shared analyses…" className="flex-grow" />
-        <Select tone="dark" compact ariaLabel="Filter by tool" value={toolFilter} onChange={setToolFilter}
-          options={[{ value: 'all', label: 'All tools' }, ...toolOptions.map(([m, l]) => ({ value: m, label: l }))]} className="sm:w-56" />
-        <Select tone="dark" compact ariaLabel="Sort" value={sort} onChange={(v) => setSort(v as 'newest' | 'oldest')}
-          options={[{ value: 'newest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' }]} className="sm:w-40" />
+        <Input tone="dark" compact type="search" ariaLabel={t('Search shared analyses')} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Search shared analyses…')} className="flex-grow" />
+        <Select tone="dark" compact ariaLabel={t('Filter by tool')} value={toolFilter} onChange={setToolFilter}
+          options={[{ value: 'all', label: t('All tools') }, ...toolOptions.map(([m, l]) => ({ value: m, label: l }))]} className="sm:w-56" />
+        <Select tone="dark" compact ariaLabel={t('Sort')} value={sort} onChange={(v) => setSort(v as 'newest' | 'oldest')}
+          options={[{ value: 'newest', label: t('Newest') }, { value: 'oldest', label: t('Oldest') }]} className="sm:w-40" />
       </div>
 
       {filtered.length === 0 && (
-        <EmptyState card message="No shared analyses match your filters" submessage="Try a different search term or clear the tool filter." />
+        <EmptyState card message={t('No shared analyses match your filters')} submessage={t('Try a different search term or clear the tool filter.')} />
       )}
 
       <div className="space-y-4">
@@ -89,20 +92,20 @@ const SharedLibrary: React.FC<{ workspace: Workspace; selfUid: string; selfName:
             <Card key={rec.id}>
               <div className="flex items-center gap-3 flex-wrap mb-2">
                 <h3 className="text-lg font-bold text-[#0B0B0B] tracking-tight">{label}</h3>
-                {typeof score === 'number' && (() => { const b = getScoreBand(score); return <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border tabular-nums ${b.bgClass} ${b.textClass}`}>{score} · {b.band}</span>; })()}
+                {typeof score === 'number' && (() => { const b = getScoreBand(score); return <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border tabular-nums ${b.bgClass} ${b.textClass}`}>{score} · {t(b.band)}</span>; })()}
               </div>
-              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 tabular-nums">{rec.timestamp ? new Date(rec.timestamp).toLocaleString() : 'Date unknown'}</p>
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 tabular-nums">{rec.timestamp ? formatDate(rec.timestamp, { dateStyle: 'medium', timeStyle: 'short' }) : t('Date unknown')}</p>
               {rec.result?.summary && <p className="text-sm text-gray-500 font-medium leading-relaxed line-clamp-2">{rec.result.summary}</p>}
 
               <div className="flex items-center gap-5 flex-wrap pt-4 mt-4 border-t border-gray-100">
-                <button onClick={() => setOpenId(isOpen ? '' : rec.id)} aria-expanded={isOpen} className={rowAction}>{isOpen ? 'Hide' : 'View and discuss'}</button>
-                {meta?.slug && <Link to={`/${meta.slug}`} className={rowAction}>Open tool</Link>}
+                <button onClick={() => setOpenId(isOpen ? '' : rec.id)} aria-expanded={isOpen} className={rowAction}>{isOpen ? t('Hide') : t('View and discuss')}</button>
+                {meta?.slug && <Link to={`/${meta.slug}`} className={rowAction}>{t('Open tool')}</Link>}
               </div>
 
               {isOpen && (
                 <div className="mt-6 space-y-6 animate-in fade-in duration-300">
                   {(rec.result?.sections || []).length === 0 && (
-                    <p className="text-sm text-gray-500 font-medium">{rec.result?.summary || 'This record has no saved detail sections.'}</p>
+                    <p className="text-sm text-gray-500 font-medium">{rec.result?.summary || t('This record has no saved detail sections.')}</p>
                   )}
                   {(rec.result?.sections || []).map((s: any, i: number) => (
                     <div key={i}>

@@ -5,24 +5,27 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { PrimaryButton } from '../components/UI';
+import { useT } from '../i18n/react';
+import { msg } from '../i18n/core';
 
 const NotFound: React.FC = () => {
+  const { t } = useT();
   const { user } = useAuth();
   const navigate = useNavigate();
 
   // Signed-in users get in-app destinations; visitors get marketing pages.
   const quickLinks = user
     ? [
-        { to: '/history', label: 'History' },
-        { to: '/reports', label: 'Reports' },
-        { to: '/documentation', label: 'Docs' },
-        { to: '/support', label: 'Support' },
+        { to: '/history', label: msg('History') },
+        { to: '/reports', label: msg('Reports') },
+        { to: '/documentation', label: msg('Docs') },
+        { to: '/support', label: msg('Support') },
       ]
     : [
-        { to: '/features', label: 'Features' },
-        { to: '/pricing', label: 'Pricing' },
-        { to: '/about', label: 'About' },
-        { to: '/faq', label: 'FAQ' },
+        { to: '/features', label: msg('Features') },
+        { to: '/pricing', label: msg('Pricing') },
+        { to: '/about', label: msg('About') },
+        { to: '/faq', label: msg('FAQ') },
       ];
 
   return (
@@ -50,21 +53,21 @@ const NotFound: React.FC = () => {
         </div>
       </div>
 
-      <p className="text-[10px] font-black text-[#FF0000] uppercase tracking-[0.3em] mb-6">Page not found</p>
+      <p className="text-[10px] font-black text-[#FF0000] uppercase tracking-[0.3em] mb-6">{t('Page not found')}</p>
       <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-5 max-w-xl">
-        This page doesn’t exist, or it moved.
+        {t('This page doesn’t exist, or it moved.')}
       </h1>
       <p className="text-gray-400 font-medium leading-relaxed max-w-md mb-12">
-        The link may be broken, or the page may have been retired. Let’s get you back to something useful.
+        {t('The link may be broken, or the page may have been retired. Let’s get you back to something useful.')}
       </p>
 
       <div className="flex flex-col sm:flex-row items-center gap-6">
-        <PrimaryButton to="/" className="!px-10">{user ? 'Back to dashboard' : 'Back to home'}</PrimaryButton>
+        <PrimaryButton to="/" className="!px-10">{user ? t('Back to dashboard') : t('Back to home')}</PrimaryButton>
         <button
           onClick={() => navigate(-1)}
           className="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-white transition-colors border-b border-gray-800 hover:border-gray-500 pb-1"
         >
-          ← Go back
+          {t('← Go back')}
         </button>
       </div>
 
@@ -75,7 +78,7 @@ const NotFound: React.FC = () => {
             to={l.to}
             className="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-[#FF0000] transition-colors"
           >
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
       </div>

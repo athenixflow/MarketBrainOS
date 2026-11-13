@@ -35,8 +35,11 @@ import { track } from '../services/analytics';
 import { callCreateShareLink, logUserAction } from '../services/persistenceService';
 import { checkTokenBalance, canExport, TokenVerdict } from '../config/access';
 import { useRunGuard, IN_FLIGHT_NOTE } from './useRunGuard';
+import { useT } from '../i18n/react';
+import { formatDate } from '../i18n/core';
 
 const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
+  const { t, tp } = useT();
   const { user, profile, refreshProfile } = useAuth();
   const { scope, memberships } = useScope();
   const run = useRunGuard();
@@ -58,7 +61,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
     if (!example || example.path !== `/${config.slug}`) return blankValues;
     const v = { ...blankValues };
     for (const [key, value] of Object.entries(example.prefill)) {
-      if (key in v) v[key] = value;
+      if (key in v) v[key] = t(value);
     }
     return v;
   }, [blankValues, example, config.slug]);
@@ -104,7 +107,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
   const renderField = (field: ToolConfig['inputs'][number]) => (
     field.options ? (
       <div key={field.key} className="mb-6">
-        <p className="text-[11px] font-bold text-gray-500 mb-2 tracking-widest uppercase">{field.label}</p>
+        <p className="text-[11px] font-bold text-gray-500 mb-2 tracking-widest uppercase">{t(field.label)}</p>
         {/* grid-cols-1 base: at 390px two columns left ~119px per button for a bold label. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {field.options.map(opt => (
@@ -115,26 +118,26 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
               aria-pressed={values[field.key] === opt}
               className={`px-4 py-3 rounded-full text-xs font-bold transition-all ${values[field.key] === opt ? 'bg-[#0B0B0B] text-white' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
             >
-              {opt}
+              {t(opt)}
             </button>
           ))}
         </div>
         {(field.description || field.example) && (
-          <FieldHint example={field.example} className="mt-3">{field.description}</FieldHint>
+          <FieldHint example={field.example ? t(field.example) : undefined} className="mt-3">{field.description ? t(field.description) : field.description}</FieldHint>
         )}
       </div>
     ) : (
       <Input
         key={field.key}
-        label={field.label}
-        placeholder={field.placeholder}
+        label={t(field.label)}
+        placeholder={field.placeholder ? t(field.placeholder) : field.placeholder}
         value={values[field.key] || ''}
         onChange={(e) => setField(field.key, e.target.value)}
         multiline={field.multiline}
         hint={
           (field.description || field.example || field.multiline) ? (
             <>
-              {(field.description || field.example) && <FieldHint example={field.example}>{field.description}</FieldHint>}
+              {(field.description || field.example) && <FieldHint example={field.example ? t(field.example) : undefined}>{field.description ? t(field.description) : field.description}</FieldHint>}
               {field.multiline && <CharCounter value={values[field.key] || ''} max={field.maxLength || MAX_INPUT_CHARS} />}
             </>
           ) : undefined
@@ -215,24 +218,24 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
   const handleRun = async () => {
     if (honeypotValue) {
       await SecurityEngine.handleHoneypotTrigger(profile);
-      setError('Security violation detected.');
+      setError(t('Security violation detected.'));
       return;
     }
 
     const primaryValue = primaryField ? (values[primaryField.key] || '') : '';
     if (primaryValue.trim().length < 20) {
-      setError('Add more detail to the main input for a high-quality analysis.');
+      setError(t('Add more detail to the main input for a high-quality analysis.'));
       return;
     }
     if (primaryValue.length > MAX_INPUT_CHARS) {
-      setError(`Input is too long (${primaryValue.length}/${MAX_INPUT_CHARS}). Please consolidate.`);
+      setError(t('Input is too long ({count}/{max}). Please consolidate.', { count: primaryValue.length, max: MAX_INPUT_CHARS }));
       return;
     }
 
     if (!checkTokenAvailability()) return;
 
     if (profile && profile.is_suspended) {
-      setError('Account operations suspended.');
+      setError(t('Account operations suspended.'));
       return;
     }
 
@@ -313,14 +316,14 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
         rate_limited: /429|rate.?limit|INSUFFICIENT_TOKENS/i.test(code),
         duration_ms: Date.now() - startedAt,
       });
-      setExecutionError(err.message || 'The analysis was interrupted before it finished. No tokens were deducted.');
+      setExecutionError(err.message || t('The analysis was interrupted before it finished. No tokens were deducted.'));
     } finally {
       run.settle();
       if (run.isCurrent(token)) setLoading(false);
     }
   };
 
-  const exportText = () => (result ? formatToolResult(config.title, result) : '');
+  const exportText = () => (result ? formatToolResult(t(config.title), result) : '');
   const fileBase = `${config.title.replace(/\s+/g, '_')}_Report`;
   const handleCopy = () => copyToClipboard(exportText());
   /*
@@ -344,7 +347,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
   const handleExportPDF = () => {
     if (!result) return undefined;
     trackExport('pdf');
-    return exportResultPdf(`${config.title} Report`, result);
+    return exportResultPdf(t('{tool} Report', { tool: t(config.title) }), result);
   };
 
   /*
@@ -362,20 +365,20 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
   const handleShare = async () => {
     if (!user || !result?.savedId) {
       const copied = await copyToClipboard(exportText());
-      setActionMsg(copied ? 'Result copied to clipboard' : 'Copy failed - your browser blocked clipboard access');
+      setActionMsg(copied ? t('Result copied to clipboard') : t('Copy failed - your browser blocked clipboard access'));
       setTimeout(() => setActionMsg(''), 2500);
       return;
     }
-    setActionMsg('Creating link…');
+    setActionMsg(t('Creating link…'));
     try {
       const { id, url } = await callCreateShareLink(result.savedId);
       track('share_link_created', { tool_slug: config.module, share_id: id });
       const copied = await copyToClipboard(url);
-      setActionMsg(copied ? `Link copied — ${url}` : url);
+      setActionMsg(copied ? t('Link copied — {url}', { url }) : url);
     } catch (e: any) {
       /* Named, not swallowed: the daily cap and a missing record are different problems
          and the person can act on only one of them. */
-      setActionMsg(e?.message || 'Could not create a link. Your result is safe.');
+      setActionMsg(e?.message || t('Could not create a link. Your result is safe.'));
     }
     setTimeout(() => setActionMsg(''), 6000);
   };
@@ -386,15 +389,15 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
     setSavingReport(true);
     try {
       await saveReport(user.uid, {
-        title: `${config.title} — ${new Date().toLocaleDateString()}`,
+        title: t('{title} — {date}', { title: t(config.title), date: formatDate(new Date()) }),
         report_type: 'analysis',
         content: { score: result.score, verdict: result.verdict, summary: result.summary, sections: result.sections },
       }, scope);
       track('report_created', { tool_slug: config.module, scope_type: scope?.level });
-      setActionMsg('Saved to Reports');
+      setActionMsg(t('Saved to Reports'));
     } catch (e: any) {
       console.error(e);
-      setActionMsg(e?.message || 'Could not save report');
+      setActionMsg(e?.message || t('Could not save report'));
     } finally {
       setSavingReport(false);
       setTimeout(() => setActionMsg(''), 3000);
@@ -409,7 +412,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
         await deleteGenericAnalysis(result.savedId);
       } catch (e: any) {
         console.error(e);
-        setActionMsg(e?.message || 'Could not delete this analysis');
+        setActionMsg(e?.message || t('Could not delete this analysis'));
         setTimeout(() => setActionMsg(''), 3000);
         return;
       }
@@ -423,9 +426,9 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
 
   return (
     <div className="space-y-10">
-      <PageHeader title={config.title} subtitle={guide.purpose} />
+      <PageHeader title={t(config.title)} subtitle={t(guide.purpose)} />
 
-      <ExpectedOutcome outcomes={guide.outcomes} estimatedTime={guide.estimatedTime} analyzes={guide.description} />
+      <ExpectedOutcome outcomes={guide.outcomes.map((o) => t(o))} estimatedTime={t(guide.estimatedTime)} analyzes={t(guide.description)} />
 
       {/* grid-cols-1 is REQUIRED at the base breakpoint: without it the implicit track is `auto`
           (minmax(min-content, max-content)), which is not clamped to the container and lets a long
@@ -436,7 +439,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
           <Card>
             {showExampleNotice && (
               <ExampleNotice
-                toolLabel={config.title}
+                toolLabel={t(config.title)}
                 onClear={() => { setValues(blankValues); setShowExampleNotice(false); }}
               />
             )}
@@ -445,9 +448,9 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
 
               {advancedFields.length > 0 && (
                 <div className="mb-10">
-                  <DisclosureToggle open={showAdvanced} onToggle={() => setShowAdvanced(v => !v)}>Advanced context (optional)</DisclosureToggle>
+                  <DisclosureToggle open={showAdvanced} onToggle={() => setShowAdvanced(v => !v)}>{t('Advanced context (optional)')}</DisclosureToggle>
                   <p className="mt-2 mb-6 text-[11px] font-medium text-gray-500 leading-relaxed pl-6">
-                    The more context you add here, the deeper and more tailored your analysis. All optional.
+                    {t('The more context you add here, the deeper and more tailored your analysis. All optional.')}
                   </p>
                   {showAdvanced && <div className="space-y-2">{advancedFields.map(renderField)}</div>}
                 </div>
@@ -456,25 +459,25 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
               {priorAnalyses.length > 0 && (
                 <div className="mb-4">
                   <Select
-                    label="Add context from a prior analysis (optional)"
+                    label={t('Add context from a prior analysis (optional)')}
                     value={selectedContextId}
                     onChange={setSelectedContextId}
                     options={[
-                      { value: '', label: 'None' },
+                      { value: '', label: t('None') },
                       ...priorAnalyses.map((a) => ({
                         value: a.id,
-                        label: `${getToolMeta(a.module)?.label || a.module} · ${new Date(a.timestamp).toLocaleDateString()}`,
+                        label: t('{tool} · {date}', { tool: t(getToolMeta(a.module)?.label || a.module), date: formatDate(a.timestamp) }),
                       })),
                     ]}
                     compact
                   />
-                  <FieldHint className="mt-2">Feeds a related saved analysis into this tool for connected intelligence.</FieldHint>
+                  <FieldHint className="mt-2">{t('Feeds a related saved analysis into this tool for connected intelligence.')}</FieldHint>
                 </div>
               )}
 
               {inTeamScope && (
                 <div className="mb-8">
-                  <p className="text-[11px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Save this analysis as</p>
+                  <p className="text-[11px] font-bold text-gray-500 mb-2 tracking-widest uppercase">{t('Save this analysis as')}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {(['workspace', 'private'] as const).map(opt => (
                       <button
@@ -484,7 +487,7 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
                         aria-pressed={visibilityChoice === opt}
                         className={`px-4 py-3 rounded-full text-xs font-bold transition-all ${visibilityChoice === opt ? 'bg-[#0B0B0B] text-white' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
                       >
-                        {opt === 'workspace' ? 'Shared with team' : 'Private to me'}
+                        {opt === 'workspace' ? t('Shared with team') : t('Private to me')}
                       </button>
                     ))}
                   </div>
@@ -494,8 +497,8 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
               <HoneypotField value={honeypotValue} onChange={setHoneypotValue} />
 
               <AnalysisPreview
-                inputs={config.inputs.map(f => ({ label: f.label, value: values[f.key] || '' }))}
-                analysisType={guide.analysisType}
+                inputs={config.inputs.map(f => ({ label: t(f.label), value: values[f.key] || '' }))}
+                analysisType={t(guide.analysisType)}
                 deliverables={guide.outcomes.length}
                 cost={cost}
               />
@@ -503,9 +506,9 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
               {error && <div className="mb-8"><ErrorMessage message={error} /></div>}
 
               <PrimaryButton onClick={handleRun} disabled={loading || run.inFlight} className="w-full">
-                {loading ? 'Analyzing…' : run.inFlight ? 'Finishing previous run…' : `${config.ctaVerb} (${cost} tokens)`}
+                {loading ? t('Analyzing…') : run.inFlight ? t('Finishing previous run…') : t('{verb} ({cost})', { verb: t(config.ctaVerb), cost: tp('{n} token', '{n} tokens', cost) })}
               </PrimaryButton>
-              {!loading && run.inFlight && <p className="mt-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed">{IN_FLIGHT_NOTE}</p>}
+              {!loading && run.inFlight && <p className="mt-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed">{t(IN_FLIGHT_NOTE)}</p>}
             </div>
           </Card>
         </AnimatedSection>
@@ -515,8 +518,8 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
           {executionError && <AnalysisFailureState message={executionError} onRetry={handleRun} />}
           {loading && <RunProgress stage={runStage} isTakingLong={isTakingLong} />}
           {!loading && !result && !executionError && (deleted
-            ? <EmptyState card message="Analysis deleted" submessage="Run the tool again to generate a new analysis." />
-            : <ResultOutline sections={guide.outcomes} />
+            ? <EmptyState card message={t('Analysis deleted')} submessage={t('Run the tool again to generate a new analysis.')} />
+            : <ResultOutline sections={guide.outcomes.map((o) => t(o))} />
           )}
 
           {result && !loading && (
@@ -532,19 +535,19 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
                             const b = getScoreBand(result.score);
                             return (
                               <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border ${b.bgClass} ${b.textClass}`}>
-                                {b.band}
+                                {t(b.band)}
                               </span>
                             );
                           })()}
                         </>
                       )}
                     </div>
-                    {result.verdict && <Badge tone="dark" wrap>{result.verdict}</Badge>}
+                    {result.verdict && <Badge tone="dark" wrap>{t(result.verdict)}</Badge>}
                   </div>
                 )}
                 {result.summary && (
                   <>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">Summary</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{t('Summary')}</p>
                     <p className="text-sm text-gray-600 leading-relaxed font-medium">{result.summary}</p>
                   </>
                 )}
@@ -552,17 +555,17 @@ const ToolPage: React.FC<{ config: ToolConfig }> = ({ config }) => {
                   <div className="flex items-center gap-4 flex-wrap">
                     {result.savedId ? (
                       <span className="inline-flex items-center gap-2 text-[10px] font-bold text-green-600 uppercase tracking-widest">
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-500" /> Saved
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-500" /> {t('Saved')}
                       </span>
                     ) : result.saveError ? (
                       <span className="inline-flex items-center gap-2 text-[10px] font-bold text-[#E00000] uppercase tracking-widest" role="alert">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF0000]" /> Not saved to History
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF0000]" /> {t('Not saved to History')}
                       </span>
                     ) : null}
-                    <button onClick={handleRun} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">Rerun</button>
-                    <button onClick={handleShare} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">Share</button>
+                    <button onClick={handleRun} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">{t('Rerun')}</button>
+                    <button onClick={handleShare} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors">{t('Share')}</button>
                     <button onClick={handleSaveReport} disabled={savingReport} className="text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors disabled:opacity-40">
-                      {savingReport ? 'Saving…' : 'Save as report'}
+                      {savingReport ? t('Saving…') : t('Save as report')}
                     </button>
                     <ConfirmTapButton onConfirm={handleDelete} className="text-[10px] font-bold text-gray-500 hover:text-[#FF0000] uppercase tracking-widest transition-colors" />
                     {actionMsg && <span className="text-[10px] font-bold text-green-600 uppercase tracking-widest">{actionMsg}</span>}

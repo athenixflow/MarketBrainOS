@@ -15,19 +15,28 @@ import {
 import { useScope } from '../../context/ScopeContext';
 import { getToolMeta } from '../../config/toolConfigs';
 import { TOOL_CONFIG_LIST } from '../../config/toolConfigs';
+import { useT } from '../../i18n/react';
+import { msg, formatDate } from '../../i18n/core';
 
-const SUBTABS = ['Overview', 'Analyses', 'Notes', 'Activity', 'Team', 'Settings'] as const;
+const SUBTABS = [msg('Overview'), msg('Analyses'), msg('Notes'), msg('Activity'), msg('Team'), msg('Settings')] as const;
 type SubTab = typeof SUBTABS[number];
 const ASSIGN_ROLES: ClientAssignmentRole[] = ['account_manager', 'strategist', 'analyst', 'support'];
-const TAG_OPTIONS = ['Active', 'High Priority', 'VIP', 'At Risk', 'Paused', 'Enterprise'];
+// Tag values are stored as typed here (English); the chip text is translated where shown.
+const TAG_OPTIONS = [msg('Active'), msg('High Priority'), msg('VIP'), msg('At Risk'), msg('Paused'), msg('Enterprise')];
 const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'growing', label: 'Growing' },
-  { value: 'at_risk', label: 'At Risk' },
-  { value: 'inactive', label: 'Inactive' },
+  { value: 'active', label: msg('Active') },
+  { value: 'growing', label: msg('Growing') },
+  { value: 'at_risk', label: msg('At Risk') },
+  { value: 'inactive', label: msg('Inactive') },
 ];
+const STATUS_LABEL: Record<string, string> = {
+  active: msg('active'), growing: msg('growing'), at_risk: msg('at risk'), inactive: msg('inactive'),
+};
+const ASSIGN_ROLE_LABEL: Record<string, string> = {
+  account_manager: msg('Account Manager'), strategist: msg('Strategist'), analyst: msg('Analyst'), support: msg('Support'),
+};
 
-const roleLabel = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+const humaniseRole = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 const rowAction = 'text-[10px] font-bold text-gray-500 hover:text-[#0B0B0B] uppercase tracking-widest transition-colors';
 // Tag chips live inside a white Card, so the "on" state is the dark chip.
 const tagChip = (on: boolean) =>
@@ -39,6 +48,9 @@ const ClientWorkspace: React.FC<{
   agency: Agency; client: AgencyClient; agencyMembers: WorkspaceMember[];
   membership: Membership | null; selfUid: string; selfName: string; onBack: () => void; onChanged: () => void;
 }> = ({ agency, client, agencyMembers, membership, selfUid, selfName, onBack, onChanged }) => {
+  const { t } = useT();
+  const roleLabel = (r: string) => (ASSIGN_ROLE_LABEL[r] ? t(ASSIGN_ROLE_LABEL[r]) : humaniseRole(r));
+  const stamp = (d: string | number | Date) => formatDate(d, { dateStyle: 'medium', timeStyle: 'short' });
   const { setScope } = useScope();
   const navigate = useNavigate();
   const [tab, setTab] = useState<SubTab>('Overview');
@@ -72,17 +84,17 @@ const ClientWorkspace: React.FC<{
     try {
       await createClientNote({ client_id: client.id, agency_id: agency.id, author_uid: selfUid, author_name: selfName, content: noteDraft.trim() });
       setNoteDraft(''); getClientNotes(client.id, agency.id).then(setNotes);
-    } catch (e: any) { setError(`Your note was not saved (${e?.message || 'write failed'}). It is still in the box.`); }
+    } catch (e: any) { setError(t('Your note was not saved ({reason}). It is still in the box.', { reason: e?.message || t('write failed') })); }
   };
   const togglePin = async (n: ClientNote) => {
     setError('');
     try { await updateClientNote(n.id, { pinned: !n.pinned }); getClientNotes(client.id, agency.id).then(setNotes); }
-    catch (e: any) { setError(e?.message || 'Pin failed'); }
+    catch (e: any) { setError(e?.message || t('Pin failed')); }
   };
   const delNote = async (id: string) => {
     setError('');
     try { await deleteClientNote(id); getClientNotes(client.id, agency.id).then(setNotes); }
-    catch (e: any) { setError(e?.message || 'Delete failed'); }
+    catch (e: any) { setError(e?.message || t('Delete failed')); }
   };
 
   // Assignments. The role picker is controlled state per member (it used to be read back out of the
@@ -91,12 +103,12 @@ const ClientWorkspace: React.FC<{
   const assign = async (uid: string, role: ClientAssignmentRole) => {
     setError('');
     try { await callManageClient('assign', { agencyId: agency.id, clientId: client.id, targetUid: uid, assignment_role: role }); getClientAssignments(client.id, agency.id).then(setAssignments); }
-    catch (e: any) { setError(e.message || 'Assign failed'); }
+    catch (e: any) { setError(e.message || t('Assign failed')); }
   };
   const unassign = async (uid: string) => {
     setError('');
     try { await callManageClient('unassign', { agencyId: agency.id, clientId: client.id, targetUid: uid }); getClientAssignments(client.id, agency.id).then(setAssignments); }
-    catch (e: any) { setError(e.message || 'Unassign failed'); }
+    catch (e: any) { setError(e.message || t('Unassign failed')); }
   };
 
   // Settings
@@ -106,40 +118,40 @@ const ClientWorkspace: React.FC<{
   const saveSettings = async () => {
     setError('');
     try { await callManageClient('update', { agencyId: agency.id, clientId: client.id, ...edit }); onChanged(); }
-    catch (e: any) { setError(e.message || 'Save failed'); }
+    catch (e: any) { setError(e.message || t('Save failed')); }
   };
   const saveTags = async (next: string[]) => {
     setTags(next);
-    try { await callManageClient('tag', { agencyId: agency.id, clientId: client.id, tags: next }); onChanged(); } catch (e: any) { setError(e.message || 'Tag failed'); }
+    try { await callManageClient('tag', { agencyId: agency.id, clientId: client.id, tags: next }); onChanged(); } catch (e: any) { setError(e.message || t('Tag failed')); }
   };
   const archive = async () => {
     setError('');
     try { await callManageClient('archive', { agencyId: agency.id, clientId: client.id }); onBack(); onChanged(); }
-    catch (e: any) { setError(e.message || 'Archive failed'); }
+    catch (e: any) { setError(e.message || t('Archive failed')); }
   };
 
   const assignedUids = new Set(assignments.map(a => a.uid));
   const unassigned = agencyMembers.filter(m => !assignedUids.has(m.uid));
 
   const info: Array<[string, string | undefined]> = [
-    ['Website', client.website],
-    ['Contact', client.primary_contact],
-    ['Email', client.email],
-    ['Phone', client.phone],
+    [msg('Website'), client.website],
+    [msg('Contact'), client.primary_contact],
+    [msg('Email'), client.email],
+    [msg('Phone'), client.phone],
   ];
 
   return (
     <div>
       <div className="mb-6">
-        <button onClick={onBack} className="text-[10px] font-bold text-gray-400 hover:text-white uppercase tracking-widest transition-colors">← All clients</button>
+        <button onClick={onBack} className="text-[10px] font-bold text-gray-400 hover:text-white uppercase tracking-widest transition-colors">{t('← All clients')}</button>
       </div>
       <div className="flex flex-wrap items-center gap-3 mb-8">
         <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{client.name}</h2>
-        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{client.industry || 'No industry'}</span>
-        {(tags || []).map(t => <Badge key={t} tone="dark">{t}</Badge>)}
+        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{client.industry || t('No industry')}</span>
+        {(tags || []).map(tag => <Badge key={tag} tone="dark">{t(tag)}</Badge>)}
       </div>
 
-      <Tabs tabs={[...SUBTABS]} activeTab={tab} onTabChange={(t) => setTab(t as SubTab)} tone="dark" />
+      <Tabs tabs={SUBTABS.map(x => t(x))} activeTab={t(tab)} onTabChange={(label) => setTab(SUBTABS.find(x => t(x) === label) || 'Overview')} tone="dark" />
 
       <div className="space-y-8">
         {error && <ErrorMessage message={error} />}
@@ -147,34 +159,34 @@ const ClientWorkspace: React.FC<{
         {tab === 'Overview' && (
           <div className="space-y-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card><Stat label="Analyses" value={analyses.length} /></Card>
-              <Card><Stat label="Notes" value={notes.length} /></Card>
-              <Card><Stat label="Assigned" value={assignments.length} /></Card>
-              <Card><Stat label="Status" value={<span className="capitalize">{client.status.replace('_', ' ')}</span>} /></Card>
+              <Card><Stat label={t('Analyses')} value={analyses.length} /></Card>
+              <Card><Stat label={t('Notes')} value={notes.length} /></Card>
+              <Card><Stat label={t('Assigned')} value={assignments.length} /></Card>
+              <Card><Stat label={t('Status')} value={<span className="capitalize">{t(STATUS_LABEL[client.status] || client.status.replace('_', ' '))}</span>} /></Card>
             </div>
-            <Card title={`Run an analysis for ${client.name}`}>
+            <Card title={t('Run an analysis for {name}', { name: client.name })}>
               <p className="text-sm text-gray-500 font-medium mb-6">
-                Pick a tool — the result stays isolated to this client and is billed to the client's budget.
+                {t("Pick a tool — the result stays isolated to this client and is billed to the client's budget.")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {TOOL_CONFIG_LIST.map((t) => (
+                {TOOL_CONFIG_LIST.map((tool) => (
                   <button
-                    key={t.slug}
-                    onClick={() => navigate(`/${t.slug}`)}
+                    key={tool.slug}
+                    onClick={() => navigate(`/${tool.slug}`)}
                     className="text-left p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:border-[#FF0000] transition-colors"
                   >
-                    <p className="text-sm font-bold text-[#0B0B0B]">{t.navLabel}</p>
-                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1 tabular-nums">{TOKEN_COSTS[t.costKey]} tokens</p>
+                    <p className="text-sm font-bold text-[#0B0B0B]">{t(tool.navLabel)}</p>
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1 tabular-nums">{t('{n} tokens', { n: TOKEN_COSTS[tool.costKey] })}</p>
                   </button>
                 ))}
               </div>
             </Card>
-            <Card title="Client information">
+            <Card title={t('Client information')}>
               <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {info.map(([k, v]) => (
                   <div key={k}>
-                    <dt className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{k}</dt>
-                    <dd className="text-sm font-medium text-[#0B0B0B] break-words">{v || 'Not set'}</dd>
+                    <dt className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{t(k)}</dt>
+                    <dd className="text-sm font-medium text-[#0B0B0B] break-words">{v || t('Not set')}</dd>
                   </div>
                 ))}
               </dl>
@@ -184,14 +196,14 @@ const ClientWorkspace: React.FC<{
         )}
 
         {tab === 'Analyses' && (
-          analyses.length === 0 ? <EmptyState card message="No analyses for this client yet" submessage="Run a tool while in this client's workspace; results stay isolated to this client." /> : (
+          analyses.length === 0 ? <EmptyState card message={t('No analyses for this client yet')} submessage={t("Run a tool while in this client's workspace; results stay isolated to this client.")} /> : (
             <div className="space-y-4">
               {analyses.map(a => (
                 <Card key={a.id}>
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-[#0B0B0B]">{getToolMeta(a.module)?.label || a.module}</p>
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{a.timestamp ? new Date(a.timestamp).toLocaleString() : ''}</p>
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{a.timestamp ? stamp(a.timestamp) : ''}</p>
                     </div>
                     {typeof a.result?.score === 'number' && <span className="text-sm font-black text-[#0B0B0B] tabular-nums">{a.result.score}/100</span>}
                   </div>
@@ -203,19 +215,19 @@ const ClientWorkspace: React.FC<{
         )}
 
         {tab === 'Notes' && (
-          <Card title="Strategic notes">
+          <Card title={t('Strategic notes')}>
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <Input compact ariaLabel="Add a note" placeholder="Add a note…" value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} className="flex-grow min-w-[12rem]" />
-              <PrimaryButton size="sm" onClick={addNote}>Add</PrimaryButton>
+              <Input compact ariaLabel={t('Add a note')} placeholder={t('Add a note…')} value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} className="flex-grow min-w-[12rem]" />
+              <PrimaryButton size="sm" onClick={addNote}>{t('Add')}</PrimaryButton>
             </div>
-            {notes.length === 0 ? <EmptyState message="No notes yet" submessage="Keep strategic context about this client here for the whole team." /> : (
+            {notes.length === 0 ? <EmptyState message={t('No notes yet')} submessage={t('Keep strategic context about this client here for the whole team.')} /> : (
               <div className="space-y-3">
                 {notes.map(n => (
                   <div key={n.id} className={`p-4 rounded-2xl border ${n.pinned ? 'border-[#FF0000]/30 bg-red-50/30' : 'border-gray-100 bg-gray-50'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-4">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{n.author_name || 'Member'} · {n.created_at ? new Date(n.created_at).toLocaleString() : ''}</p>
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{n.author_name || t('Member')} · {n.created_at ? stamp(n.created_at) : ''}</p>
                       <div className="flex items-center gap-3">
-                        <button onClick={() => togglePin(n)} className={rowAction}>{n.pinned ? 'Unpin' : 'Pin'}</button>
+                        <button onClick={() => togglePin(n)} className={rowAction}>{n.pinned ? t('Unpin') : t('Pin')}</button>
                         {n.author_uid === selfUid && <ConfirmTapButton onConfirm={() => delNote(n.id)} className={`${rowAction} hover:text-[#FF0000]`} />}
                       </div>
                     </div>
@@ -228,15 +240,15 @@ const ClientWorkspace: React.FC<{
         )}
 
         {tab === 'Activity' && (
-          <Card title="Client activity">
-            {activity.length === 0 ? <EmptyState message="No activity yet" submessage="Client events appear here as your team works." /> : (
+          <Card title={t('Client activity')}>
+            {activity.length === 0 ? <EmptyState message={t('No activity yet')} submessage={t('Client events appear here as your team works.')} /> : (
               <div className="space-y-3">
                 {activity.map(ev => (
                   <div key={ev.id} className="flex items-start gap-3">
                     <div className="w-1.5 h-1.5 rounded-full mt-2 bg-[#FF0000] shrink-0" />
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-700">{ev.summary}</p>
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{ev.actor_name || 'Someone'} · {ev.created_at ? new Date(ev.created_at).toLocaleString() : ''}</p>
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest tabular-nums">{ev.actor_name || t('Someone')} · {ev.created_at ? stamp(ev.created_at) : ''}</p>
                     </div>
                   </div>
                 ))}
@@ -247,8 +259,8 @@ const ClientWorkspace: React.FC<{
 
         {tab === 'Team' && (
           <div className="space-y-6">
-            <Card title="Assigned team">
-              {assignments.length === 0 ? <EmptyState message="No one assigned yet" submessage="Assign agency members so they can work inside this client." /> : (
+            <Card title={t('Assigned team')}>
+              {assignments.length === 0 ? <EmptyState message={t('No one assigned yet')} submessage={t('Assign agency members so they can work inside this client.')} /> : (
                 <div className="space-y-3">
                   {assignments.map(a => (
                     <div key={a.id} className="flex flex-wrap items-center justify-between gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
@@ -256,15 +268,15 @@ const ClientWorkspace: React.FC<{
                         <p className="text-sm font-bold text-[#0B0B0B] truncate">{a.email}</p>
                         <Badge tone="neutral">{roleLabel(a.assignment_role)}</Badge>
                       </div>
-                      {isPrivileged && <button onClick={() => unassign(a.uid)} className={`${rowAction} hover:text-[#FF0000]`}>Unassign</button>}
+                      {isPrivileged && <button onClick={() => unassign(a.uid)} className={`${rowAction} hover:text-[#FF0000]`}>{t('Unassign')}</button>}
                     </div>
                   ))}
                 </div>
               )}
             </Card>
             {isPrivileged && (
-              <Card title="Assign a member">
-                {unassigned.length === 0 ? <EmptyState message="All agency members are assigned" /> : (
+              <Card title={t('Assign a member')}>
+                {unassigned.length === 0 ? <EmptyState message={t('All agency members are assigned')} /> : (
                   <div className="space-y-2">
                     {unassigned.map(m => (
                       <div key={m.uid} className="flex flex-wrap items-center justify-between gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
@@ -272,13 +284,13 @@ const ClientWorkspace: React.FC<{
                         <div className="flex items-center gap-3">
                           <Select
                             compact
-                            ariaLabel={`Assignment role for ${m.email}`}
+                            ariaLabel={t('Assignment role for {email}', { email: m.email })}
                             value={assignRoles[m.uid] || 'analyst'}
                             onChange={(v) => setAssignRoles((p) => ({ ...p, [m.uid]: v as ClientAssignmentRole }))}
                             options={ASSIGN_ROLES.map(r => ({ value: r, label: roleLabel(r) }))}
                             className="w-44"
                           />
-                          <PrimaryButton size="sm" onClick={() => assign(m.uid, assignRoles[m.uid] || 'analyst')}>Assign</PrimaryButton>
+                          <PrimaryButton size="sm" onClick={() => assign(m.uid, assignRoles[m.uid] || 'analyst')}>{t('Assign')}</PrimaryButton>
                         </div>
                       </div>
                     ))}
@@ -292,37 +304,37 @@ const ClientWorkspace: React.FC<{
         {tab === 'Settings' && (
           canManageClients ? (
             <div className="space-y-6 max-w-2xl">
-              <Card title="Client details">
-                <Input label="Name" placeholder="Client name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-                <Input label="Industry" placeholder="Industry" value={edit.industry} onChange={(e) => setEdit({ ...edit, industry: e.target.value })} />
-                <Select label="Status" value={edit.status} onChange={(v) => setEdit({ ...edit, status: v as any })} options={STATUS_OPTIONS} />
-                <Input label="Description" placeholder="About this client" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} multiline />
-                <PrimaryButton onClick={saveSettings}>Save changes</PrimaryButton>
+              <Card title={t('Client details')}>
+                <Input label={t('Name')} placeholder={t('Client name')} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                <Input label={t('Industry')} placeholder={t('Industry')} value={edit.industry} onChange={(e) => setEdit({ ...edit, industry: e.target.value })} />
+                <Select label={t('Status')} value={edit.status} onChange={(v) => setEdit({ ...edit, status: v as any })} options={STATUS_OPTIONS.map(o => ({ ...o, label: t(o.label) }))} />
+                <Input label={t('Description')} placeholder={t('About this client')} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} multiline />
+                <PrimaryButton onClick={saveSettings}>{t('Save changes')}</PrimaryButton>
               </Card>
-              <Card title="Tags">
+              <Card title={t('Tags')}>
                 <div className="flex flex-wrap gap-2">
-                  {TAG_OPTIONS.map(t => {
-                    const on = tags.includes(t);
-                    return <button key={t} aria-pressed={on} onClick={() => saveTags(on ? tags.filter(x => x !== t) : [...tags, t])} className={tagChip(on)}>{t}</button>;
+                  {TAG_OPTIONS.map(tag => {
+                    const on = tags.includes(tag);
+                    return <button key={tag} aria-pressed={on} onClick={() => saveTags(on ? tags.filter(x => x !== tag) : [...tags, tag])} className={tagChip(on)}>{t(tag)}</button>;
                   })}
                 </div>
               </Card>
               {isPrivileged && (
-                <Card title="Danger zone">
-                  <p className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest mb-2">Archive client</p>
-                  <p className="text-xs text-gray-500 mb-4 leading-relaxed">Archiving removes the client from the directory. Analyses and history are preserved.</p>
+                <Card title={t('Danger zone')}>
+                  <p className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest mb-2">{t('Archive client')}</p>
+                  <p className="text-xs text-gray-500 mb-4 leading-relaxed">{t('Archiving removes the client from the directory. Analyses and history are preserved.')}</p>
                   {confirmArchive ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <PrimaryButton size="sm" onClick={archive}>Yes, archive client</PrimaryButton>
-                      <SecondaryButton size="sm" onClick={() => setConfirmArchive(false)}>Cancel</SecondaryButton>
+                      <PrimaryButton size="sm" onClick={archive}>{t('Yes, archive client')}</PrimaryButton>
+                      <SecondaryButton size="sm" onClick={() => setConfirmArchive(false)}>{t('Cancel')}</SecondaryButton>
                     </div>
                   ) : (
-                    <SecondaryButton size="sm" onClick={() => setConfirmArchive(true)}>Archive client</SecondaryButton>
+                    <SecondaryButton size="sm" onClick={() => setConfirmArchive(true)}>{t('Archive client')}</SecondaryButton>
                   )}
                 </Card>
               )}
             </div>
-          ) : <PermissionDenied message="You do not have permission to manage this client" />
+          ) : <PermissionDenied message={t('You do not have permission to manage this client')} />
         )}
       </div>
     </div>
