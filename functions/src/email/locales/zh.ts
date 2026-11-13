@@ -264,7 +264,7 @@ const dict: Record<string, string> = {
   "Your history, notifications, workspace seats and open invitations.": "你的历史记录、通知、工作区席位和待处理的邀请。",
   "Unused tokens, which are forfeited and not refunded.": "未使用的积分，已作废且不予退款。",
   "What was kept, and why": "保留了哪些内容，以及原因",
-  "Payment records and security logs are retained for as long as the law and our accountants require (Privacy Policy §6). Your name and email address have been removed from them; only an internal reference remains.": "付款记录和安全日志将按法律和我们的会计要求的期限保留（隐私政策第 6 条）。其中你的姓名和邮箱地址已被移除，只保留一个内部参考标识。",
+  "Payment records and security logs are retained for as long as the law and our accountants require (Privacy Policy §6). Your name and email address have been removed from them; only an internal reference remains.": "付款记录和安全日志将按法律和我们的会计要求的期限保留（隐私政策第 6 节）。其中你的姓名和邮箱地址已被移除，只保留一个内部参考标识。",
   "If you did not do this, contact <a href=\"mailto:support@marketbrainos.app\" style=\"color:{color};font-weight:700;\">support@marketbrainos.app</a> immediately.": "如果这不是你本人的操作，请立即联系 <a href=\"mailto:support@marketbrainos.app\" style=\"color:{color};font-weight:700;\">support@marketbrainos.app</a>。",
   "You are welcome back any time — signing up again creates a brand-new account; nothing from this one is restored.": "欢迎随时回来。重新注册将创建一个全新的账户，此账户中的任何内容都不会恢复。",
   "This is the last email you will receive from MarketBrain OS about this account.": "这是你将收到的关于此账户的最后一封 MarketBrain OS 邮件。",
