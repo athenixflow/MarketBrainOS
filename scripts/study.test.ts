@@ -69,7 +69,8 @@ ok(/from '\.\.\/\.\.\/functions\/src\/prompts'/.test(run) && /buildConversionDoc
    time" rather than claiming it is whatever the product runs today. */
 ok(/AUDIT_MODEL/.test(run) && /AUDIT_MODEL = 'gemini-2\.5-pro'/.test(read('scripts/study/shared.ts'))
   && /pro: 'gemini-2\.5-pro'/.test(read('functions/src/ai.ts'))
-  && /askJson\('pro', prompt\)/.test(cdBranch(index)),
+  // `lang` adds nothing for English (language.test), so the study's English runs see the same prompt.
+  && /askJson\('pro', prompt, lang\)/.test(cdBranch(index)),
   'and the same Gemini model the paid audit runs on Gemini');
 ok(!/same prompt, fetcher and model/.test(read('pages/LandingPageStudy.tsx')),
   'the study page does not claim the product still runs the model it was audited with');

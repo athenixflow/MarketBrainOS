@@ -28,9 +28,12 @@ import { PaymentRecord, NotificationPrefs } from '../types';
 import { canSeeFeature, tierAtLeast } from '../config/access';
 import { PASSWORD_MIN, passwordProblem } from '../config/auth';
 import { SecurityEngine } from '../services/securityEngine';
+import { LANGUAGES, normaliseLanguage } from '../config/languages';
 
 const TIMEZONES = ['UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Europe/Berlin', 'Africa/Lagos', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Australia/Sydney'];
-const LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Portuguese', 'Arabic', 'Hindi', 'Chinese'];
+// Stored as a code (en de fr es zh it). It sets the language analyses are written in; a name saved by the
+// old dropdown ("Spanish") is read as its code, and a dropped language (Arabic) as English.
+const LANGUAGE_OPTIONS = LANGUAGES.map((l) => ({ value: l.code, label: l.label }));
 
 const toOptions = (values: string[], placeholder: string) => [
   { value: '', label: placeholder },
@@ -102,7 +105,7 @@ const Settings: React.FC = () => {
       first_name: profile.first_name || '', last_name: profile.last_name || '',
       company_name: profile.company_name || '', job_title: profile.job_title || '',
       bio: profile.bio || '', username: profile.username || '',
-      timezone: profile.timezone || '', language: profile.language || '',
+      timezone: profile.timezone || '', language: normaliseLanguage(profile.language),
     });
     setPrefs({
       analysis: profile.notification_prefs?.analysis ?? true,
@@ -364,7 +367,10 @@ const Settings: React.FC = () => {
           <Input label="Username" placeholder="Choose a username" autoComplete="username" value={form.username} onChange={set('username')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
             <Select label="Time zone" value={form.timezone} options={toOptions(TIMEZONES, 'Select a time zone')} onChange={(v) => setForm(f => ({ ...f, timezone: v }))} />
-            <Select label="Language" value={form.language} options={toOptions(LANGUAGES, 'Select a language')} onChange={(v) => setForm(f => ({ ...f, language: v }))} />
+            <div className="mb-6">
+              <Select compact label="Language" value={form.language} options={LANGUAGE_OPTIONS} onChange={(v) => setForm(f => ({ ...f, language: v }))} />
+              <p className="mt-2 text-xs text-gray-500">Your analyses are written in this language.</p>
+            </div>
           </div>
           <PrimaryButton onClick={() => saveProfile({ username: form.username, timezone: form.timezone, language: form.language })} disabled={savingProfile}>
             {savingProfile ? 'Saving…' : 'Save account'}

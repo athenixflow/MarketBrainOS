@@ -10,6 +10,7 @@ import { generateText, ModelClass } from './ai';
 import { HOOK_CHANNELS, normaliseAngleMiner } from './angleMiner';
 import { fetchPageText, looksLikeUrl, PageFetchError } from './fetchPage';
 import { systemInstruction, buildConversionDoctorPrompt } from './prompts';
+import { LangCode, normaliseLanguage, systemFor } from './language';
 import * as crypto from 'crypto';
 import { escapeHtml } from './escape';
 import { sendTemplate } from './email/send';
@@ -247,8 +248,9 @@ export const updatePricingConfig = functions.https.onCall(async (data: any, cont
 });
 
 /* Every model call goes through ./ai, which picks the provider from AI_PROVIDER (gemini | deepseek). */
-const askJson = (modelClass: ModelClass, prompt: string, geminiSchema?: Schema) =>
-  generateText({ modelClass, systemInstruction, prompt, json: true, geminiSchema });
+/* `lang` is required so a new call cannot forget it: a forgotten one answers in English (language.test). */
+const askJson = (modelClass: ModelClass, prompt: string, lang: LangCode, geminiSchema?: Schema) =>
+  generateText({ modelClass, systemInstruction: systemFor(systemInstruction, lang), prompt, json: true, geminiSchema });
 
 // --- HELPERS ---
 
@@ -543,6 +545,8 @@ export const executeAnalysis = functions
     // owner whose pooled wallet funds the run, may not execute. Mirrors the client-side block so
     // admin "Disable account" / "Suspend organization" are enforced at the engine, not cosmetic.
     const runnerSnap = await db.collection('users').doc(uid).get();
+    // The RUNNER's language, not the billing owner's: a team member reads their own results.
+    const lang = normaliseLanguage(runnerSnap.exists ? runnerSnap.data()!.language : undefined);
     if (runnerSnap.exists && runnerSnap.data()!.is_suspended) {
       await db.collection('action_logs').add({
         uid, module, tokens_used: 0, status: 'blocked', error_code: 'ACCOUNT_SUSPENDED', created_at: admin.firestore.FieldValue.serverTimestamp()
@@ -841,10 +845,10 @@ export const executeAnalysis = functions
         // normaliseAngleMiner below checks it for every provider). Previously the prompt suggested
         // platforms like "Meta"/"Google" while the UI filtered for Ads/Organic/Funnel, so every hook was
         // silently filtered out of every column.
-        responseText = await askJson('pro', prompt, ANGLE_MINER_SCHEMA);
+        responseText = await askJson('pro', prompt, lang, ANGLE_MINER_SCHEMA);
       }
       else if (module === 'AngleMiner_Improve') {
-        responseText = await generateText({ modelClass: 'pro', systemInstruction, prompt: `Refine this hook for higher conversion: "${input}"`, json: false });
+        responseText = await generateText({ modelClass: 'pro', systemInstruction: systemFor(systemInstruction, lang), prompt: `Refine this hook for higher conversion: "${input}"`, json: false });
       }
       else if (module === 'TestLab_Simulation') {
         // The inputs are lettered ("Variant A", "Variant B", …) so the labels the model returns match the
@@ -855,7 +859,7 @@ export const executeAnalysis = functions
         const labelled = variantList.map((v: string, i: number) => `${letter(i)}: ${v}`).join('\n');
         const labelSet = variantList.map((_: string, i: number) => `'${letter(i)}'`).join(', ');
         const prompt = `As a senior conversion copywriter, review these ${input.type} variants against each other and judge which is strongest, and why.\n\n${labelled}\n\n${input.audience ? `Audience: ${input.audience}. ` : ''}${input.goal ? `Desired action: ${input.goal}. ` : ''}${input.channel ? `Channel/placement: ${input.channel}. ` : ''}${input.product ? `Product/offer: ${input.product}. ` : ''}For each variant give { label, text, score (0-100 persuasive strength: clarity of the offer, specificity, relevance to the audience, and strength of the reason to act — a judgement about the copy, NOT a forecast of click-through or conversion rate) }. 'label' must be exactly the label shown above (one of ${labelSet}) and 'text' must be that variant's text exactly as given, in the same order. Pick 'winnerLabel' (one of the same labels). Write a detailed 'explanation' (3-5 sentences): why the winner wins, the key clarity/psychology differences between variants, and one concrete way to make the winner even stronger; refer to variants by their labels. Return strict JSON: { variants: [{label, text, score}], winnerLabel, explanation }`;
-                responseText = await askJson('pro', prompt);
+                responseText = await askJson('pro', prompt, lang);
       }
       else if (module === 'ConversionDoctor_Audit') {
         // Read the page when given a URL. Until this existed the prompt received the URL *string* as
@@ -875,11 +879,11 @@ export const executeAnalysis = functions
           context: input.context, pageText, fetchedUrl,
           audience: input.audience, goal: input.goal, trafficSource: input.trafficSource,
         });
-                responseText = await askJson('pro', prompt);
+                responseText = await askJson('pro', prompt, lang);
       }
       else if (module === 'Workflow_ImproveAssets') {
         const prompt = `As a senior conversion copywriter, refine these campaign assets. Base angle: "${input.angle}". Issues to fix: ${input.issues?.join(', ')}. Produce a stronger 'headline' (specific, benefit-led), a high-converting 'cta' (action-oriented), and a sharpened 'offer' (the value proposition stated compellingly) — each directly addressing the issues above. Return strict JSON: { headline, cta, offer }`;
-                responseText = await askJson('pro', prompt);
+                responseText = await askJson('pro', prompt, lang);
       }
       else if (TOOL_PROMPTS[module]) {
         const cfg = TOOL_PROMPTS[module];
@@ -898,7 +902,7 @@ export const executeAnalysis = functions
           `Make every item distinct, detailed, and tailored to the inputs. No vague or repeated points.`,
           `Return strict JSON only: { score?, verdict?, summary, sections: [{ title, items: [{ insight, evidence, action }] }] }`
         ].filter(Boolean).join(' ');
-                responseText = await askJson('pro', prompt);
+                responseText = await askJson('pro', prompt, lang);
       }
 
       let finalOutput;
@@ -2989,6 +2993,8 @@ export const generateExecutiveBriefing = functions
   if (!eid) throw new functions.https.HttpsError('invalid-argument', 'enterpriseId required.');
   const member = await getEntMemberDoc(eid, uid);
   if (!member) throw new functions.https.HttpsError('permission-denied', 'Not a member of this enterprise.');
+  const callerSnap = await db.collection('users').doc(uid).get();
+  const lang = normaliseLanguage(callerSnap.exists ? callerSnap.data()!.language : undefined);
 
   const entSnap = await db.collection('enterprises').doc(eid).get();
   const entName = entSnap.exists ? entSnap.data()!.name : 'the organization';
@@ -3008,7 +3014,7 @@ export const generateExecutiveBriefing = functions
 
   let parsed: any;
   try {
-    parsed = cleanJSON(await askJson('pro', prompt));
+    parsed = cleanJSON(await askJson('pro', prompt, lang));
   } catch (e: any) {
     throw new functions.https.HttpsError('internal', 'Briefing generation failed: ' + (e.message || 'AI error'));
   }
@@ -4905,7 +4911,7 @@ export const publicPageScore = functions
         "Return strict JSON: { score, summary, blockers: [{ blocker, impact }] }",
       ].join(' ');
 
-      const parsed = JSON.parse(await askJson('flash', prompt));
+      const parsed = JSON.parse(await askJson('flash', prompt, 'en' /* public page language arrives in i18n stage 3 */));
 
       const payload = {
         url: page.finalUrl,
