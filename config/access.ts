@@ -6,6 +6,7 @@
 // ONE platform with progressive unlocks — a user only SEES what their plan/membership grants.
 
 import { UserTier, UserProfile, UserMembership } from '../types';
+import { msg } from '../i18n/core';
 
 // Tier ladder (low → high). free/pro are personal; team/agency/enterprise add org containers.
 export const TIER_ORDER: UserTier[] = ['free', 'pro', 'team', 'agency', 'enterprise'];
@@ -100,31 +101,32 @@ export interface NavGroup {
   links: NavLink[];
 }
 
+// Labels are English source strings, marked with msg() and translated where shown: t(link.label).
 export const NAV_CORE: NavGroup = {
   links: [
-    { label: 'Dashboard', path: '/', feature: 'dashboard', exact: true },
-    { label: 'History', path: '/history', feature: 'history' },
-    { label: 'Reports', path: '/reports', feature: 'reports' },
+    { label: msg('Dashboard'), path: '/', feature: 'dashboard', exact: true },
+    { label: msg('History'), path: '/history', feature: 'history' },
+    { label: msg('Reports'), path: '/reports', feature: 'reports' },
   ],
 };
 
 export const NAV_COLLABORATION: NavGroup = {
-  heading: 'Collaboration',
+  heading: msg('Collaboration'),
   links: [
-    { label: 'Team Workspace', path: '/team', feature: 'teamWorkspace' },
-    { label: 'Agency Hub', path: '/agency', feature: 'agencyHub' },
-    { label: 'Enterprise Suite', path: '/enterprise', feature: 'enterpriseSuite' },
+    { label: msg('Team Workspace'), path: '/team', feature: 'teamWorkspace' },
+    { label: msg('Agency Hub'), path: '/agency', feature: 'agencyHub' },
+    { label: msg('Enterprise Suite'), path: '/enterprise', feature: 'enterpriseSuite' },
   ],
 };
 
 export const NAV_ACCOUNT: NavGroup = {
-  heading: 'Account',
+  heading: msg('Account'),
   links: [
     // In-app billing center (plan, balance, store, invoices). /pricing is the public marketing page and
     // dropped signed-in users out of the shell.
-    { label: 'Billing', path: '/billing', feature: 'billing' },
-    { label: 'Settings', path: '/settings', feature: 'settings' },
-    { label: 'Support', path: '/support', feature: 'support' },
+    { label: msg('Billing'), path: '/billing', feature: 'billing' },
+    { label: msg('Settings'), path: '/settings', feature: 'settings' },
+    { label: msg('Support'), path: '/support', feature: 'support' },
   ],
 };
 

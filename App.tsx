@@ -50,6 +50,7 @@ import Status from './pages/Status';
 import Press from './pages/Press';
 import Compare from './pages/Compare';
 import CompareHub from './pages/CompareHub';
+import { LanguageSync, useT } from './i18n/react';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -60,7 +61,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const { profile } = useAuth();
   const { memberships } = useScope();
-  
+  const { t } = useT();
+
   const isAdminRole = profile?.role === 'super_admin' || profile?.role === 'ops_admin';
   // STRICT CHECK: Only show admin layout if user is actually an admin
   const isAdminPath = location.pathname.startsWith('/admin') && isAdminRole;
@@ -92,7 +94,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         }`}
       >
         <div className={`w-1.5 h-1.5 rounded-full transition-all duration-500 ${isActive ? 'bg-[#FF0000]' : 'bg-transparent group-hover:bg-gray-800'}`} />
-        {link.label}
+        {t(link.label)}
       </Link>
     );
   };
@@ -177,8 +179,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <aside id="app-sidebar" className={sidebarClasses} {...drawerHidden}>
         {/* Mobile Header inside Drawer */}
         <div className="flex items-center justify-between p-6 lg:hidden border-b border-gray-900/30">
-           <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Navigation</span>
-           <button type="button" onClick={onClose} aria-label="Close navigation" className="text-white p-2">
+           <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{t('Navigation')}</span>
+           <button type="button" onClick={onClose} aria-label={t('Close navigation')} className="text-white p-2">
              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
              </svg>
@@ -187,7 +189,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {/* The header's ScopeSwitcher is hidden under 640px, and Team/client pages auto-enter their scope,
             so on a phone there was no way back to Personal. It lives in the drawer too. */}
         <div className="px-6 py-4 md:hidden border-b border-gray-900/30 flex items-center justify-between gap-4">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Scope</span>
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('Scope')}</span>
           <ScopeSwitcher />
         </div>
 
@@ -198,7 +200,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           {/* Analysis Tools — data-driven suites (V1 Tool Architecture grouping) */}
           {NAV_SUITES.map((group) => (
             <div key={group.suite} className="mt-6">
-              <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{group.suite}</p>
+              <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t(group.suite)}</p>
               {group.items.map((item) => renderNavLink({ label: item.label, path: item.path }, 'sm'))}
             </div>
           ))}
@@ -209,7 +211,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             if (links.length === 0) return null;
             return (
               <div className="mt-6">
-                <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{NAV_COLLABORATION.heading}</p>
+                <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t(NAV_COLLABORATION.heading || '')}</p>
                 {links.map((link) => renderNavLink(link, 'sm'))}
               </div>
             );
@@ -217,7 +219,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
           {/* Account — Billing / Settings / Support */}
           <div className="mt-6">
-            <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{NAV_ACCOUNT.heading}</p>
+            <p className="px-5 mb-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t(NAV_ACCOUNT.heading || '')}</p>
             {visibleLinks(NAV_ACCOUNT, accessCtx).map((link) => renderNavLink(link, 'sm'))}
           </div>
         </nav>
@@ -234,15 +236,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           )}
           {profile && (
             <Link to="/billing" onClick={onClose} className="block px-5 py-4 bg-[#121212] rounded-2xl border border-gray-900 hover:border-gray-700 transition-colors">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Token balance</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">{t('Token balance')}</p>
               <div className="flex items-end gap-2">
                 <span className="text-2xl font-black text-white tabular-nums leading-none">{profile.tokens}</span>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">tokens</span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">{t('tokens')}</span>
               </div>
               {profile.tokens === 0 && (
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-900">
                   <div className="w-1.5 h-1.5 rounded-full bg-[#FF0000]" />
-                  <p className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest">Balance exhausted</p>
+                  <p className="text-[10px] font-bold text-[#FF0000] uppercase tracking-widest">{t('Balance exhausted')}</p>
                 </div>
               )}
             </Link>
@@ -290,14 +292,15 @@ const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const AppRoutes: React.FC = () => {
   const { user, loading } = useAuth();
+  const { t } = useT();
 
   // Was `return null`: on a phone, a deep link showed the marketing shell, then a blank screen for
   // as long as Firebase took to restore the session. A visible state is not a fix for slowness,
   // but a blank page reads as broken.
-  if (loading) return <LoadingState message="Loading your workspace" />;
+  if (loading) return <LoadingState message={t('Loading your workspace')} />;
 
   return (
-    <Suspense fallback={<LoadingState message="Loading..." />}>
+    <Suspense fallback={<LoadingState message={t('Loading...')} />}>
     <Routes>
       {/* Route root: If user logged in, Dashboard. If not, LandingPage. */}
       <Route path="/" element={user ? <Dashboard /> : <LandingPage />} />
@@ -368,6 +371,7 @@ const AppContainer: React.FC = () => {
   const navigate = useNavigate();
   // Shares the single lockdown subscription with Header rather than polling separately.
   const { user, profile, isSystemLocked: isEmergency } = useAuth();
+  const { t } = useT();
 
   // Back-compat: the app moved from HashRouter to clean URLs. Old links like
   // https://…/#/pricing still land here — redirect the hash path to the real route once on load.
@@ -386,7 +390,7 @@ const AppContainer: React.FC = () => {
     <div className="min-h-screen bg-[#0B0B0B] text-white selection:bg-[#FF0000] selection:text-white antialiased">
       {isEmergency && !location.pathname.startsWith('/admin') && (
         <div role="status" className="fixed top-16 left-0 lg:left-72 right-0 bg-red-600/90 backdrop-blur-md text-white py-1.5 px-4 lg:px-12 z-40 flex items-center justify-center gap-4">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate">System lockdown active. Analyses are paused.</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-center truncate">{t('System lockdown active. Analyses are paused.')}</span>
         </div>
       )}
       
@@ -420,6 +424,8 @@ const AppContainer: React.FC = () => {
       {/* Renders nothing: sets the params every event carries, and fires landing_view on
           marketing routes (GTM E01). Inside the providers it reads. */}
       <AnalyticsBridge />
+      {/* Renders nothing: the interface language follows the user's Settings (i18n/react.tsx). */}
+      <LanguageSync signedIn={!!user} profileLanguage={profile?.language} />
     </div>
   );
 };
