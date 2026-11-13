@@ -174,6 +174,9 @@ async function main() {
     // `(?<![a-z-])` keeps SVG `stop-opacity:0` / `fill-opacity:0` from tripping the guard.
     const hidden = (rendered[route].match(/(?<![a-z-])opacity:\s*0[;"]/g) || []).length;
     if (hidden > 0) throw new Error(`${route}: ${hidden} element(s) captured at opacity:0 - the prerender viewport must reveal every section before the snapshot.`);
+    // A baked-in reCAPTCHA badge makes App Check throw on every real visit ("placeholder element must
+    // be empty"); services/appCheck.ts skips the prerender, and this keeps it that way.
+    if (/grecaptcha|recaptcha\/(enterprise|releases)/i.test(rendered[route])) throw new Error(`${route}: reCAPTCHA markup captured in the snapshot - App Check must not start during prerender.`);
     const file = routeToFile(route);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, rendered[route], 'utf8');

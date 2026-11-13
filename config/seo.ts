@@ -25,10 +25,11 @@ export const canonicalUrl = (path: string): string => {
  */
 export const LOCALIZED_PATHS = [
   '/', '/features', '/pricing', '/about', '/faq', '/tools/landing-page-score', '/compare', '/status', '/press',
+  '/privacy', '/terms', '/documentation',
 ];
 export const isLocalizedPath = (path: string): boolean => {
   const p = path.split(/[?#]/)[0] || '/';
-  return LOCALIZED_PATHS.includes(p) || p.startsWith('/compare/') || p.startsWith('/research/');
+  return LOCALIZED_PATHS.includes(p) || p.startsWith('/compare/') || p.startsWith('/research/') || p.startsWith('/documentation/');
 };
 
 export interface PageSeo { title: string; description: string; path: string; }

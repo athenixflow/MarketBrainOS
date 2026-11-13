@@ -41,6 +41,14 @@ export const appCheckConfigured = (): boolean => Boolean(SITE_KEY);
  */
 export const startAppCheck = (): void => {
   if (started || !SITE_KEY || typeof window === 'undefined') return;
+  /*
+   * NOT DURING THE PRERENDER SNAPSHOT. Started there, reCAPTCHA drew its badge (an iframe keyed to
+   * localhost) into the page and the snapshot baked it into every static HTML file. On a real visit
+   * reCAPTCHA then found its placeholder already filled, threw "reCAPTCHA placeholder element must be
+   * empty" and App Check never attested on any prerendered page. scripts/prerender.ts now fails the
+   * build if reCAPTCHA markup reaches a snapshot.
+   */
+  if ((window as any).__MBOS_PRERENDER) return;
   started = true;
   try {
     /*
