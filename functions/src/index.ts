@@ -4851,6 +4851,9 @@ export const publicPageScore = functions
     if (req.method !== 'POST') { res.status(405).json({ error: 'Use POST.' }); return; }
 
     const url = String(req.body?.url || '').trim();
+    // The language of the page the visitor is on (/de/tools/landing-page-score sends 'de'); anything
+    // unsupported or missing is English. Only the prose changes; the score and its fields do not.
+    const lang = normaliseLanguage(req.body?.lang);
     if (!url) { res.status(422).json({ error: 'Give a page address to score.' }); return; }
 
     /* The kill switch first: when it is off, nothing below runs and nothing is spent. */
@@ -4861,7 +4864,9 @@ export const publicPageScore = functions
       return;
     }
 
-    const cacheKey = crypto.createHash('sha256').update(url.toLowerCase()).digest('hex').slice(0, 32);
+    // Per language: a German visitor must not be handed a cached English answer. English keeps the
+    // key it always had, so existing cache entries stay valid.
+    const cacheKey = crypto.createHash('sha256').update(url.toLowerCase() + (lang === 'en' ? '' : `|${lang}`)).digest('hex').slice(0, 32);
     const cacheRef = db.collection('public_scores').doc(cacheKey);
     const cached = await cacheRef.get();
     if (cached.exists) {
@@ -4911,7 +4916,7 @@ export const publicPageScore = functions
         "Return strict JSON: { score, summary, blockers: [{ blocker, impact }] }",
       ].join(' ');
 
-      const parsed = JSON.parse(await askJson('flash', prompt, 'en' /* public page language arrives in i18n stage 3 */));
+      const parsed = JSON.parse(await askJson('flash', prompt, lang));
 
       const payload = {
         url: page.finalUrl,
