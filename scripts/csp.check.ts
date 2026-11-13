@@ -23,7 +23,7 @@ import { launchBrowser } from './browser';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const PORT = 4181;
+const PORT = Number(process.env.CSP_CHECK_PORT) || 4181;  // override when 4181 is taken locally
 
 const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const POLICY: string | undefined = (vercel.headers || [])
@@ -41,7 +41,16 @@ const routes = (): string[] => {
     }
   };
   walk(DIST);
-  return [...new Set(out.map((r) => (r === '/' ? '/' : r)))];
+  /* Language copies (/de/…, /fr/…) load the same bundle and markup as their English page; only the
+     text and the language's dictionary chunk differ. Checking all 400 would multiply the build time
+     for no new coverage, so each language is sampled on its home, pricing and docs pages (which also
+     load its dictionary chunks), and every English page is checked in full. */
+  const SAMPLE = new Set(['/', '/pricing', '/documentation']);
+  const keep = (r: string) => {
+    const m = /^\/(de|fr|es|zh|it)(\/.*)?$/.exec(r);
+    return !m || SAMPLE.has(m[2] || '/');
+  };
+  return [...new Set(out.map((r) => (r === '/' ? '/' : r)))].filter(keep);
 };
 
 const main = async () => {
