@@ -591,7 +591,8 @@ ok(/\{c === 'NGN' \? (?:t\()?'₦ Naira'\)? : (?:t\()?'\$ Dollars'\)?\}/.test(co
 /* No Enterprise pass exists, so in naira mode its button must not promise "30 days": the "— 30 days" label
    is for plans that have a naira price in the pricing config. */
 const pricingSrc = code(src('pages/Pricing.tsx'));
-ok(/CFG\.plans\[tier\]\.priceNgn\s*\?\s*`Get \$\{PLAN_META\[tier\]\.name\} — 30 days`/.test(pricingSrc),
+// The label may be a translation key (i18n): t('Get {name} — 30 days', { name: … }).
+ok(/CFG\.plans\[tier\]\.priceNgn\s*\?\s*(?:`Get \$\{PLAN_META\[tier\]\.name\} — 30 days`|t\('Get \{name\} — 30 days')/.test(pricingSrc),
   'pages/Pricing.tsx offers "— 30 days" only to plans that have a naira price (not Enterprise)');
 
 console.log('\nTHE WEBHOOK:');
@@ -900,10 +901,13 @@ ok(renewPassLabel('pro') === 'Renew pass (+30 days) · ₦9,900' && renewPassLab
 const pricingPage = code(src('pages/Pricing.tsx'));
 export const pricingOffersRenewal = (page: string): boolean =>
   /const renewable = \(tier: Tier\) => payable && isPassRenewal\(profile, tier, currency\);/.test(page)
-  && /if \(currentTier === tier\) return renewable\(tier\) \? 'Renew \(\+30 days\)' : 'Current plan';/.test(page)
+  // The labels may be translation keys (i18n): t('Renew (+30 days)') / t('Current plan').
+  && /if \(currentTier === tier\) return renewable\(tier\) \? (?:t\()?'Renew \(\+30 days\)'\)? : (?:t\()?'Current plan'\)?;/.test(page)
   && /\(currentTier === tier && !renewable\(tier\)\)/.test(page);
 ok(pricingOffersRenewal(pricingPage), 'pages/Pricing.tsx: in naira the holder\'s own tier reads "Renew (+30 days)" and is enabled');
-ok(!pricingOffersRenewal(pricingPage.replace("renewable(tier) ? 'Renew (+30 days)' : 'Current plan'", "'Current plan'")),
+ok(!pricingOffersRenewal(pricingPage
+  .replace("renewable(tier) ? 'Renew (+30 days)' : 'Current plan'", "'Current plan'")
+  .replace("renewable(tier) ? t('Renew (+30 days)') : t('Current plan')", "t('Current plan')")),
   'CONTROL: a pricing page whose own-tier button is always "Current plan" is caught');
 ok(!pricingOffersRenewal(pricingPage.replace('(currentTier === tier && !renewable(tier))', '(currentTier === tier)')),
   'CONTROL: a renewal label on a button that stays disabled is caught');

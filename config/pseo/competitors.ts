@@ -24,16 +24,18 @@
  * page in a browser, correcting what is wrong, and dating it — see `docs/gtm/parts/10`.
  */
 
+import { msg } from '../../i18n/core';
+
 export const VERIFY_WINDOW_DAYS = 90;
 
 /** The fixed row list, so two pages cannot compare different things (part 10 §4.2). */
 export const CAPABILITY_ROWS = [
-  'Reads a live URL you give it',
-  'Returns the same sections every time',
-  'Scores the work 0–100',
-  'Keeps a searchable history of results',
-  'Exports a branded PDF for a client',
-  'Built specifically for marketing decisions',
+  msg('Reads a live URL you give it'),
+  msg('Returns the same sections every time'),
+  msg('Scores the work 0–100'),
+  msg('Keeps a searchable history of results'),
+  msg('Exports a branded PDF for a client'),
+  msg('Built specifically for marketing decisions'),
 ] as const;
 
 export type Capability = 'yes' | 'no' | 'partial' | 'unknown';
@@ -86,39 +88,39 @@ export const COMPETITORS: Competitor[] = [
        prices (NGN) with no dollar figure; published as shown. Business was formerly Team. */
     verifiedOn: '2026-09-29',
     strengths: [
-      'It does almost everything, and it is probably already open in another tab.',
-      'It will argue back, change direction mid-conversation and write the copy as well as critique it.',
-      'A single subscription covers every task, not just marketing ones.',
+      msg('It does almost everything, and it is probably already open in another tab.'),
+      msg('It will argue back, change direction mid-conversation and write the copy as well as critique it.'),
+      msg('A single subscription covers every task, not just marketing ones.'),
     ],
     plans: [
-      { name: 'Free', monthly: 0, currency: 'NGN' },
+      { name: msg('Free'), monthly: 0, currency: 'NGN' },
       { name: 'Go', monthly: 7000, currency: 'NGN' },
       { name: 'Plus', monthly: 31500, currency: 'NGN' },
-      { name: 'Pro', monthly: 144900, currency: 'NGN', note: 'starting price' },
-      { name: 'Business', monthly: 33600, currency: 'NGN', note: 'per standard seat billed monthly; NGN 26,900 billed annually' },
+      { name: 'Pro', monthly: 144900, currency: 'NGN', note: msg('starting price') },
+      { name: 'Business', monthly: 33600, currency: 'NGN', note: msg('per standard seat billed monthly; NGN 26,900 billed annually') },
     ],
     /* 'unknown' until somebody checks each one against the live product. */
     capabilities: ['unknown', 'unknown', 'unknown', 'unknown', 'unknown', 'no'],
     faq: [
       {
-        q: 'Is this a different AI model?',
-        a: 'No, and it would be dishonest to imply it. MarketBrain OS runs on a third-party large language model — the same class of model. The difference is what surrounds it: a fixed result format, a live page fetch, a saved history and the same structure for everybody on a team.',
+        q: msg('Is this a different AI model?'),
+        a: msg('No, and it would be dishonest to imply it. MarketBrain OS runs on a third-party large language model — the same class of model. The difference is what surrounds it: a fixed result format, a live page fetch, a saved history and the same structure for everybody on a team.'),
       },
       {
-        q: 'So why not just paste my page into a chat window?',
-        a: 'You can, and for a one-off it may be enough. The difference shows up on the fifth page: chat answers are shaped differently every time, so you cannot compare Tuesday to Thursday, and nothing is saved where a colleague can find it.',
+        q: msg('So why not just paste my page into a chat window?'),
+        a: msg('You can, and for a one-off it may be enough. The difference shows up on the fifth page: chat answers are shaped differently every time, so you cannot compare Tuesday to Thursday, and nothing is saved where a colleague can find it.'),
       },
       {
-        q: 'Which should I use?',
-        a: 'Most people use both. A general assistant is better for drafting and for thinking out loud; a review step is better when a decision needs the same treatment every time and a record afterwards.',
+        q: msg('Which should I use?'),
+        a: msg('Most people use both. A general assistant is better for drafting and for thinking out loud; a review step is better when a decision needs the same treatment every time and a record afterwards.'),
       },
       {
-        q: 'Is my data used for training?',
-        a: 'Analyses run through a third-party AI model provider, named in our privacy policy along with what we store and for how long. For what any other provider does with your inputs, read their own policy rather than our summary of it.',
+        q: msg('Is my data used for training?'),
+        a: msg('Analyses run through a third-party AI model provider, named in our privacy policy along with what we store and for how long. For what any other provider does with your inputs, read their own policy rather than our summary of it.'),
       },
       {
-        q: 'What does it cost to try?',
-        a: 'The free account includes a one-time token allowance, and the landing-page scorer runs without an account at all.',
+        q: msg('What does it cost to try?'),
+        a: msg('The free account includes a one-time token allowance, and the landing-page scorer runs without an account at all.'),
       },
     ],
   },
@@ -130,36 +132,36 @@ export const COMPETITORS: Competitor[] = [
        from support.claude.com: with web search on, it retrieves pages from URLs you provide. */
     verifiedOn: '2026-09-29',
     strengths: [
-      'Long documents: it will hold a whole brand guide or a research deck in context and reason across it.',
-      'Careful, qualified writing — it hedges where a claim is uncertain rather than asserting it.',
-      'Strong at editing and critiquing prose you already have.',
+      msg('Long documents: it will hold a whole brand guide or a research deck in context and reason across it.'),
+      msg('Careful, qualified writing — it hedges where a claim is uncertain rather than asserting it.'),
+      msg('Strong at editing and critiquing prose you already have.'),
     ],
     plans: [
-      { name: 'Free', monthly: 0 },
-      { name: 'Pro', monthly: 20, note: '$17 a month billed annually' },
-      { name: 'Team', monthly: 25, note: 'per standard seat; $20 billed annually' },
+      { name: msg('Free'), monthly: 0 },
+      { name: 'Pro', monthly: 20, note: msg('$17 a month billed annually') },
+      { name: 'Team', monthly: 25, note: msg('per standard seat; $20 billed annually') },
     ],
     capabilities: ['partial', 'unknown', 'unknown', 'unknown', 'unknown', 'no'],
     faq: [
       {
-        q: 'Is Claude better at writing than this?',
-        a: 'For drafting and editing long prose, very likely. MarketBrain OS is not a writing tool — it reviews work that already exists and returns a score with ranked fixes.',
+        q: msg('Is Claude better at writing than this?'),
+        a: msg('For drafting and editing long prose, very likely. MarketBrain OS is not a writing tool — it reviews work that already exists and returns a score with ranked fixes.'),
       },
       {
-        q: 'Can Claude audit a landing page?',
-        a: 'It can read a page you paste, and with browsing it can fetch one. What it does not do is return the same sections and the same 0–100 scale every time, which is what makes two audits comparable.',
+        q: msg('Can Claude audit a landing page?'),
+        a: msg('It can read a page you paste, and with browsing it can fetch one. What it does not do is return the same sections and the same 0–100 scale every time, which is what makes two audits comparable.'),
       },
       {
-        q: 'Do you use Claude?',
-        a: 'No. MarketBrain OS runs on a third-party large language model; the privacy policy names the provider.',
+        q: msg('Do you use Claude?'),
+        a: msg('No. MarketBrain OS runs on a third-party large language model; the privacy policy names the provider.'),
       },
       {
-        q: 'Can I use both?',
-        a: 'Yes, and it is a reasonable combination: draft in a general assistant, review before you spend.',
+        q: msg('Can I use both?'),
+        a: msg('Yes, and it is a reasonable combination: draft in a general assistant, review before you spend.'),
       },
       {
-        q: 'What is the smallest way to compare them?',
-        a: 'Take one landing page, run it through both, and look at which output you could hand to a client unchanged.',
+        q: msg('What is the smallest way to compare them?'),
+        a: msg('Take one landing page, run it through both, and look at which output you could hand to a client unchanged.'),
       },
     ],
   },
@@ -171,35 +173,35 @@ export const COMPETITORS: Competitor[] = [
     /* Checked 2026-09-29 against gemini.google/us/subscriptions (US prices). */
     verifiedOn: '2026-09-29',
     strengths: [
-      'A capable general-purpose model, available directly — including on a free tier.',
-      'Deep integration with Google Docs, Sheets and Gmail, where marketing work already lives.',
-      'Generous free access compared with most assistants.',
+      msg('A capable general-purpose model, available directly — including on a free tier.'),
+      msg('Deep integration with Google Docs, Sheets and Gmail, where marketing work already lives.'),
+      msg('Generous free access compared with most assistants.'),
     ],
     plans: [
-      { name: 'Free', monthly: 0 },
-      { name: 'Google AI Pro', monthly: 19.99, note: 'US price' },
+      { name: msg('Free'), monthly: 0 },
+      { name: 'Google AI Pro', monthly: 19.99, note: msg('US price') },
     ],
     capabilities: ['unknown', 'unknown', 'unknown', 'unknown', 'unknown', 'no'],
     faq: [
       {
-        q: 'Does MarketBrain OS run on Gemini?',
-        a: 'Gemini is one of the model providers it can use, and the privacy policy names the one in use. Any page that implied a proprietary model would be lying, and this one says it plainly: the model class is the same, the product around it is not.',
+        q: msg('Does MarketBrain OS run on Gemini?'),
+        a: msg('Gemini is one of the model providers it can use, and the privacy policy names the one in use. Any page that implied a proprietary model would be lying, and this one says it plainly: the model class is the same, the product around it is not.'),
       },
       {
-        q: 'Then why pay for this instead of using Gemini directly?',
-        a: 'Because the model is the cheap part. What you are paying for is the fixed result format, the live page fetch with its own guards, the saved and searchable history, the client-ready export, and the fact that everybody on a team gets the same shape of answer.',
+        q: msg('Then why pay for this instead of using Gemini directly?'),
+        a: msg('Because the model is the cheap part. What you are paying for is the fixed result format, the live page fetch with its own guards, the saved and searchable history, the client-ready export, and the fact that everybody on a team gets the same shape of answer.'),
       },
       {
-        q: 'Could I rebuild this with prompts?',
-        a: 'A good prompt gets you one good answer. Keeping that answer identical in structure across fifty runs, six months and three colleagues is the work, and it is what this is.',
+        q: msg('Could I rebuild this with prompts?'),
+        a: msg('A good prompt gets you one good answer. Keeping that answer identical in structure across fifty runs, six months and three colleagues is the work, and it is what this is.'),
       },
       {
-        q: 'Which model version?',
-        a: 'A third-party large language model for every analysis, including the free public scorer; the privacy policy names the current provider.',
+        q: msg('Which model version?'),
+        a: msg('A third-party large language model for every analysis, including the free public scorer; the privacy policy names the current provider.'),
       },
       {
-        q: 'Is Gemini better value?',
-        a: 'If you want a general assistant, very possibly. Compare the job to be done rather than the price: they are not the same product.',
+        q: msg('Is Gemini better value?'),
+        a: msg('If you want a general assistant, very possibly. Compare the job to be done rather than the price: they are not the same product.'),
       },
     ],
   },

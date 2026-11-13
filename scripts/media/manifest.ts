@@ -110,7 +110,7 @@ export const SLOTS: Slot[] = [
 
   // Real product screenshots, captured by hand from the running app into media-src/screens/.
   { kind: 'screenshot', id: 'shot-angleminer', alt: 'AngleMiner X results showing generated marketing angles', source: 'media-src/screens/angleminer.png', web: { widths: [1280, 800] } },
-  { kind: 'screenshot', id: 'shot-testlab', alt: 'TestLab Pro comparing two variants with predicted scores', source: 'media-src/screens/testlab.png', web: { widths: [1280, 800] } },
+  { kind: 'screenshot', id: 'shot-testlab', alt: 'TestLab Pro comparing two variants and scoring each against copywriting principles', source: 'media-src/screens/testlab.png', web: { widths: [1280, 800] } },
   { kind: 'screenshot', id: 'shot-doctor', alt: 'Conversion Doctor diagnosis listing blockers and prescriptions', source: 'media-src/screens/doctor.png', web: { widths: [1280, 800] } },
 ];
 

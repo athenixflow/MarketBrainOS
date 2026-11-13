@@ -5,14 +5,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { searchDocs } from '../../config/docs/registry';
 import Icon from './icons';
+import { tx } from '../../config/docs/types';
+import { useT } from '../../i18n/react';
 
 const DocsSearch: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+  const { t, lang } = useT();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
-  const results = useMemo(() => searchDocs(query), [query]);
+  const results = useMemo(() => searchDocs(query), [query, lang]);
 
   useEffect(() => {
     if (open) {
@@ -42,7 +45,7 @@ const DocsSearch: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] px-4" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] px-4" role="dialog" aria-modal="true" aria-label={t('Search documentation')}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-2xl bg-[#0F0F0F] border border-gray-800 rounded-2xl shadow-2xl overflow-hidden" onKeyDown={onKeyDown}>
         <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-800">
@@ -51,17 +54,17 @@ const DocsSearch: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search the docs — tools, tokens, roles, billing…"
+            placeholder={t('Search the docs — tools, tokens, roles, billing…')}
             className="flex-1 bg-transparent outline-none text-base text-white placeholder:text-gray-400"
           />
-          <button onClick={onClose} className="text-[9px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 rounded-lg px-2 py-1 hover:text-white hover:border-gray-500 transition-colors">Esc</button>
+          <button onClick={onClose} className="text-[9px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 rounded-lg px-2 py-1 hover:text-white hover:border-gray-500 transition-colors">{t('Esc')}</button>
         </div>
 
         <div className="max-h-[55vh] overflow-y-auto">
           {query.trim().length < 2 ? (
-            <p className="px-5 py-10 text-center text-sm text-gray-400">Type at least two characters to search.</p>
+            <p className="px-5 py-10 text-center text-sm text-gray-400">{t('Type at least two characters to search.')}</p>
           ) : results.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-gray-400">No results for “{query}”.</p>
+            <p className="px-5 py-10 text-center text-sm text-gray-400">{t('No results for “{query}”.', { query })}</p>
           ) : (
             <ul className="py-2">
               {results.map((r, i) => (
@@ -72,10 +75,10 @@ const DocsSearch: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
                     className={`w-full text-left px-5 py-3 flex flex-col gap-0.5 transition-colors ${i === active ? 'bg-[#FF0000]/10' : 'hover:bg-white/5'}`}
                   >
                     <span className="flex items-center gap-2">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">{r.category.title}</span>
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">{tx(r.category.title)}</span>
                       {r.anchorText && <><span className="text-gray-400">/</span><span className="text-[9px] font-bold uppercase tracking-widest text-[#FF0000]">{r.anchorText}</span></>}
                     </span>
-                    <span className="text-sm font-bold text-white">{r.article.title}</span>
+                    <span className="text-sm font-bold text-white">{tx(r.article.title)}</span>
                     <span className="text-[12px] text-gray-400 leading-snug truncate">{r.snippet}</span>
                   </button>
                 </li>
@@ -85,7 +88,7 @@ const DocsSearch: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
         </div>
 
         <div className="flex items-center gap-4 px-5 py-2.5 border-t border-gray-800 text-[10px] font-bold uppercase tracking-widest text-gray-400">
-          <span>↑↓ navigate</span><span>↵ open</span><span>esc close</span>
+          <span>{t('↑↓ navigate')}</span><span>{t('↵ open')}</span><span>{t('esc close')}</span>
         </div>
       </div>
     </div>

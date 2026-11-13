@@ -6,6 +6,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useMotionValueEvent } from 'framer-motion';
 import AnimatedSection from '../AnimatedSection';
+import { msg } from '../../i18n/core';
+import { useT } from '../../i18n/react';
 import Picture from '../media/Picture';
 import type { ImageAsset } from '../media/types';
 
@@ -21,7 +23,7 @@ interface AudienceStoryProps {
   index?: number;
 }
 
-const HEADING = 'Who Uses MarketBrain OS?';
+const HEADING = msg('Who Uses MarketBrain OS?');  // shown with t()
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // Prerender-safe media query: the prerender runs in a real browser, so `window` exists there too.
@@ -53,7 +55,9 @@ const AudienceStory: React.FC<AudienceStoryProps> = ({ audiences, index = 0 }) =
 };
 
 // --- Fallback: the audiences as cards, no pinning, no crossfade -------------------------------------
-const AudienceList: React.FC<AudienceStoryProps> = ({ audiences, index = 0 }) => (
+const AudienceList: React.FC<AudienceStoryProps> = ({ audiences, index = 0 }) => {
+  const { t } = useT();
+  return (
   <AnimatedSection
     as="section"
     index={index}
@@ -61,7 +65,7 @@ const AudienceList: React.FC<AudienceStoryProps> = ({ audiences, index = 0 }) =>
     aria-labelledby="audience-heading"
     data-audience-list
   >
-    <h2 id="audience-heading" className="text-3xl font-bold text-white mb-12">{HEADING}</h2>
+    <h2 id="audience-heading" className="text-3xl font-bold text-white mb-12">{t(HEADING)}</h2>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
       {audiences.map((a) => (
         <div key={a.title} data-audience-item className="border border-gray-800 rounded-2xl bg-[#0F0F0F] overflow-hidden flex flex-col">
@@ -76,10 +80,12 @@ const AudienceList: React.FC<AudienceStoryProps> = ({ audiences, index = 0 }) =>
       ))}
     </div>
   </AnimatedSection>
-);
+  );
+};
 
 // --- Pinned story -----------------------------------------------------------------------------------
 const PinnedStory: React.FC<{ audiences: Audience[] }> = ({ audiences }) => {
+  const { t } = useT();
   const n = audiences.length;
   const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
@@ -137,7 +143,7 @@ const PinnedStory: React.FC<{ audiences: Audience[] }> = ({ audiences }) => {
           </div>
 
           <div className="min-w-0">
-            <h2 id="audience-heading" className="text-3xl font-bold text-white mb-8">{HEADING}</h2>
+            <h2 id="audience-heading" className="text-3xl font-bold text-white mb-8">{t(HEADING)}</h2>
 
             {/* Progress line: fills 1:1 with scroll; the dots are also a quick way to jump between steps. */}
             <div className="relative h-px bg-gray-800 mb-10">
@@ -148,7 +154,7 @@ const PinnedStory: React.FC<{ audiences: Audience[] }> = ({ audiences }) => {
                     <button
                       type="button"
                       onClick={() => scrollToStep(i)}
-                      aria-label={`Go to ${a.title}`}
+                      aria-label={t('Go to {title}', { title: a.title })}
                       aria-current={i === active ? 'step' : undefined}
                       className="block p-2 -m-2 group"
                     >

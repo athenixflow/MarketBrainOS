@@ -29,6 +29,10 @@ const walk = (dir: string, out: string[] = []): string[] => {
 const sources = [
   ...walk(path.join(root, 'pages')), ...walk(path.join(root, 'components')), ...walk(path.join(root, 'config')),
   path.join(root, 'App.tsx'), path.join(root, 'index.html'), path.join(root, 'scripts', 'prerender.ts'),
+  /* IMAGE ALT TEXT IS COPY: screen readers and search engines read it. The generated media index said
+     "TestLab Pro comparing two variants with predicted scores" while every other surface was held to
+     "no prediction"; the guard never looked there. The manifest is where that text is written. */
+  path.join(root, 'assets', 'media', 'index.ts'), path.join(root, 'scripts', 'media', 'manifest.ts'),
   /* EMAIL IS COPY TOO, and the most durable kind: it sits in an inbox, gets forwarded,
      and cannot be corrected by a deploy once sent. The guard did not scan it, and the
      welcome email was still promising to "predict which angle or ad wins" long after

@@ -12,26 +12,29 @@ import { useCurrency } from '../components/useCurrency';
 import CurrencyToggle from '../components/CurrencyToggle';
 import { usdChargeNote } from '../services/planActions';
 import { isPassRenewal, passReplaceNotice, subscriptionUpgradeBlock } from '../services/planActions';
+import { useT } from '../i18n/react';
+import { formatNumber, t } from '../i18n/core';
 import { Modal, PrimaryButton, SecondaryButton } from '../components/UI';
 
 // Product + per-plan Offer structured data (generated from the live pricing config).
-const PRICING_JSONLD = {
+const buildPricingJsonLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'Product',
   name: SITE_NAME,
-  description: 'AI marketing intelligence platform. Plans from Free to Enterprise, with monthly token allowances on paid plans plus pay-as-you-go token packs.',
+  description: t('AI marketing intelligence platform. Plans from Free to Enterprise, with monthly token allowances on paid plans plus pay-as-you-go token packs.'),
   brand: { '@type': 'Brand', name: SITE_NAME },
   offers: PLAN_ORDER.map((tier) => ({
     '@type': 'Offer',
-    name: `${PLAN_META[tier].name} plan`,
+    name: t('{name} plan', { name: t(PLAN_META[tier].name) }),
     price: String(CFG.plans[tier].price),
     priceCurrency: 'USD',
     url: `${SITE_URL}/pricing`,
     availability: 'https://schema.org/OnlineOnly',
   })),
-};
+});
 
 const Pricing: React.FC = () => {
+  useT();
   const navigate = useNavigate();
   /*
    * GTM E01 — the denominator of free→paid (part 03 §7.2). Fired on arrival rather than
@@ -88,7 +91,7 @@ const Pricing: React.FC = () => {
        * a USD subscription) goes to Bachs and the webhook grants the plan after payment.
        */
       if (!payable) {
-        setMsg('Card payments are not live yet. Email support and we will set your plan up by hand.');
+        setMsg(t('Card payments are not live yet. Email support and we will set your plan up by hand.'));
         return;
       }
       /* Enterprise is not sold online: it is set up with us, so the button leads to Support. */
@@ -100,11 +103,11 @@ const Pricing: React.FC = () => {
       setBusy(tier);
       if (currency === 'USD' && profile?.billing_mode === 'subscription') {
         await callManageBilling('upgrade', tier);
-        setMsg('Upgrade requested — your plan changes as soon as Bachs confirms the payment.');
+        setMsg(t('Upgrade requested — your plan changes as soon as Bachs confirms the payment.'));
         return;
       }
       await startCheckout(currency === 'USD' ? 'plan' : 'pass', tier, currency);
-    } catch (e: any) { setMsg(e.message || 'Upgrade failed.'); } finally { setBusy(null); }
+    } catch (e: any) { setMsg(e.message || t('Upgrade failed.')); } finally { setBusy(null); }
   };
 
   /* A naira pass holder's own tier, in naira, is a way to pay again: the pass reminder emails land
@@ -115,43 +118,42 @@ const Pricing: React.FC = () => {
   const upgradeBlocked = (tier: Tier, idx: number) =>
     !!upgradeBlock && currency === 'USD' && tier !== 'enterprise' && currentIdx >= 0 && idx > currentIdx;
   const ctaLabel = (tier: Tier, idx: number) => {
-    if (!user) return tier === 'free' ? 'Start free' : 'Get started';
-    if (currentTier === tier) return renewable(tier) ? 'Renew (+30 days)' : 'Current plan';
-    if (currentIdx >= 0 && idx < currentIdx) return 'Included';
+    if (!user) return tier === 'free' ? t('Start free') : t('Get started');
+    if (currentTier === tier) return renewable(tier) ? t('Renew (+30 days)') : t('Current plan');
+    if (currentIdx >= 0 && idx < currentIdx) return t('Included');
     /* Until there is a way to pay, the button does not offer to take money. */
-    if (!payable && tier !== 'free') return 'Talk to us';
-    if (upgradeBlocked(tier, idx)) return 'Upgrade unavailable';
-    if (busy === tier) return 'Processing…';
-    if (tier === 'enterprise') return 'Contact sales';
+    if (!payable && tier !== 'free') return t('Talk to us');
+    if (upgradeBlocked(tier, idx)) return t('Upgrade unavailable');
+    if (busy === tier) return t('Processing…');
+    if (tier === 'enterprise') return t('Contact sales');
     /* "— 30 days" only where a naira pass exists: Enterprise has none and keeps its normal label. */
-    return currency === 'NGN' && CFG.plans[tier].priceNgn ? `Get ${PLAN_META[tier].name} — 30 days` : `Upgrade to ${PLAN_META[tier].name}`;
+    return currency === 'NGN' && CFG.plans[tier].priceNgn ? t('Get {name} — 30 days', { name: t(PLAN_META[tier].name) }) : t('Upgrade to {name}', { name: t(PLAN_META[tier].name) });
   };
   const ctaDisabled = (tier: Tier, idx: number) =>
     busy !== null || (!!user && ((currentTier === tier && !renewable(tier)) || (currentIdx >= 0 && idx < currentIdx) || upgradeBlocked(tier, idx)));
 
   const expansionLine = (tier: Tier): string | null => {
-    if (tier === 'team') return `Extra seats $${CFG.expansion.member}/mo`;
-    if (tier === 'agency') return `+$${CFG.expansion.workspace} workspace · +$${CFG.expansion.member} seat`;
-    if (tier === 'enterprise') return `+$${CFG.expansion.agency} agency · +$${CFG.expansion.workspace} workspace · +$${CFG.expansion.member} seat`;
+    if (tier === 'team') return t('Extra seats ${price}/mo', { price: CFG.expansion.member });
+    if (tier === 'agency') return t('+${workspace} workspace · +${seat} seat', { workspace: CFG.expansion.workspace, seat: CFG.expansion.member });
+    if (tier === 'enterprise') return t('+${agency} agency · +${workspace} workspace · +${seat} seat', { agency: CFG.expansion.agency, workspace: CFG.expansion.workspace, seat: CFG.expansion.member });
     return null;
   };
 
   return (
     <PublicLayout>
-      <Seo {...MARKETING_SEO.pricing} jsonLd={PRICING_JSONLD} />
+      <Seo {...MARKETING_SEO.pricing} jsonLd={buildPricingJsonLd()} />
       <AnimatedSection as="section" index={0} className="pt-24 pb-12 px-6 md:px-12 max-w-7xl mx-auto text-center">
-        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">Pricing</span>
-        <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight mb-8 leading-[1.1]">Scale from solo to enterprise.</h1>
+        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">{t('Pricing')}</span>
+        <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight mb-8 leading-[1.1]">{t('Scale from solo to enterprise.')}</h1>
         <p className="text-xl text-gray-400 font-medium leading-relaxed max-w-2xl mx-auto">
-          Every paid plan refills your tokens each month, and Free starts you with a one-time allowance.
-          Buy token packs anytime (they never expire), and add seats, workspaces, or agencies as you grow.
+          {t('Every paid plan refills your tokens each month, and Free starts you with a one-time allowance. Buy token packs anytime (they never expire), and add seats, workspaces, or agencies as you grow.')}
         </p>
       </AnimatedSection>
 
       <AnimatedSection as="section" index={1} className="pb-16 px-6 md:px-12 max-w-7xl mx-auto">
         <CurrencyToggle value={currency} onChange={setCurrency} className="justify-center mb-8" />
-        {currency === 'NGN' && <p className="text-center text-xs text-gray-400 mb-8">Naira plans are 30-day passes: pay once, no automatic charge. We email you before it ends.</p>}
-        {currency === 'USD' && upgradeBlock && <p className="text-center text-xs text-gray-400 mb-8">{upgradeBlock}</p>}
+        {currency === 'NGN' && <p className="text-center text-xs text-gray-400 mb-8">{t('Naira plans are 30-day passes: pay once, no automatic charge. We email you before it ends.')}</p>}
+        {currency === 'USD' && upgradeBlock && <p className="text-center text-xs text-gray-400 mb-8">{t(upgradeBlock)}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
           {PLAN_ORDER.map((tier, idx) => {
             const plan = CFG.plans[tier];
@@ -163,30 +165,30 @@ const Pricing: React.FC = () => {
             return (
               <div key={tier} className={`relative p-7 rounded-2xl flex flex-col ${popular ? 'border-2 border-[#FF0000]/40 bg-[#111] shadow-2xl shadow-red-900/10' : 'border border-gray-800 bg-[#0B0B0B]'}`}>
                 {/* absolute so the badge does not push this card's content down relative to its row siblings */}
-                {popular && <div className="absolute top-0 right-4 -translate-y-1/2 bg-[#E00000] text-white text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">Most popular</div>}
-                <h3 className="text-xl font-bold text-white">{meta.name}</h3>
-                <p className="text-gray-400 text-xs mb-5 mt-1">{meta.tagline}</p>
+                {popular && <div className="absolute top-0 right-4 -translate-y-1/2 bg-[#E00000] text-white text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">{t('Most popular')}</div>}
+                <h3 className="text-xl font-bold text-white">{t(meta.name)}</h3>
+                <p className="text-gray-400 text-xs mb-5 mt-1">{t(meta.tagline)}</p>
                 <div className="text-3xl font-black text-white mb-1">
                   {ngnPrice !== undefined ? formatPrice(ngnPrice, 'NGN') : formatPrice(plan.price, 'USD')}
                   {/* In naira the suffix sits on its own line on every card: "/30 days" does not fit beside ₦120,000 at five
                       columns, and a wrap on some cards only would push their token line out of line with the rest of the row. */}
-                  <span className={`text-base font-medium text-gray-400 ${currency === 'NGN' ? 'block' : ''}`}>{ngnPrice ? '/30 days' : '/mo'}</span>
+                  <span className={`text-base font-medium text-gray-400 ${currency === 'NGN' ? 'block' : ''}`}>{ngnPrice ? t('/30 days') : t('/mo')}</span>
                 </div>
                 {/* A dollar price in front of a naira buyer says so: dollars they chose (D1), or Enterprise, which
                     has no naira price and is billed in USD (it read "$999/mo" under the Naira toggle). */}
                 {plan.price > 0 && ngnPrice === undefined && (usdNote || currency === 'NGN') && (
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-300 mb-2">{currency === 'NGN' ? 'Billed in USD' : usdNote}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-300 mb-2">{currency === 'NGN' ? t('Billed in USD') : usdNote ? t(usdNote) : null}</p>
                 )}
                 <p className="text-[#FF0000] text-xs font-bold uppercase tracking-widest mb-5">
-                  {plan.monthlyTokens.toLocaleString()} tokens {tier === 'free' ? 'one-time' : '/ mo'}
+                  {tier === 'free' ? t('{n} tokens one-time', { n: formatNumber(plan.monthlyTokens) }) : t('{n} tokens / mo', { n: formatNumber(plan.monthlyTokens) })}
                 </p>
 
                 <ul className="space-y-2.5 mb-5 text-[13px] text-gray-300 flex-grow">
                   {meta.capacity.map((c, i) => (
-                    <li key={`c${i}`} className="flex items-start gap-2.5"><div className="w-1.5 h-1.5 bg-[#FF0000] rounded-full mt-1.5 shrink-0" />{c}</li>
+                    <li key={`c${i}`} className="flex items-start gap-2.5"><div className="w-1.5 h-1.5 bg-[#FF0000] rounded-full mt-1.5 shrink-0" />{t(c)}</li>
                   ))}
                   {meta.features.map((f, i) => (
-                    <li key={`f${i}`} className="flex items-start gap-2.5"><div className="w-1.5 h-1.5 bg-gray-600 rounded-full mt-1.5 shrink-0" /><span className="text-gray-400">{f}</span></li>
+                    <li key={`f${i}`} className="flex items-start gap-2.5"><div className="w-1.5 h-1.5 bg-gray-600 rounded-full mt-1.5 shrink-0" /><span className="text-gray-400">{t(f)}</span></li>
                   ))}
                 </ul>
 
@@ -206,20 +208,18 @@ const Pricing: React.FC = () => {
 
         {msg && <p className="text-center text-sm text-white font-semibold mt-8">{msg}</p>}
         {replacing && (
-          <Modal title="Replace your pass?" size="sm" onClose={() => setReplacing(null)}
+          <Modal title={t('Replace your pass?')} size="sm" onClose={() => setReplacing(null)}
             footer={
               <div className="flex flex-wrap justify-end gap-3">
-                <SecondaryButton onClick={() => setReplacing(null)}>Keep my pass</SecondaryButton>
-                <PrimaryButton onClick={() => { const t = replacing.tier; setReplacing(null); void select(t, true); }}>Continue to checkout</PrimaryButton>
+                <SecondaryButton onClick={() => setReplacing(null)}>{t('Keep my pass')}</SecondaryButton>
+                <PrimaryButton onClick={() => { const t = replacing.tier; setReplacing(null); void select(t, true); }}>{t('Continue to checkout')}</PrimaryButton>
               </div>
             }>
-            <p className="text-sm text-gray-600 font-medium leading-relaxed">{replacing.notice}</p>
+            <p className="text-sm text-gray-600 font-medium leading-relaxed">{t(replacing.notice)}</p>
           </Modal>
         )}
         <p className="text-center text-xs text-gray-400 mt-10 max-w-2xl mx-auto leading-relaxed">
-          On paid plans monthly tokens reset each billing cycle; the Free allowance is one-time. Purchased
-          token packs never expire. Tokens are only charged when an analysis completes, and failed runs are
-          automatically refunded.
+          {t('On paid plans monthly tokens reset each billing cycle; the Free allowance is one-time. Purchased token packs never expire. Tokens are only charged when an analysis completes, and failed runs are automatically refunded.')}
         </p>
       </AnimatedSection>
     </PublicLayout>

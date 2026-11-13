@@ -112,7 +112,8 @@ ok(OURS.length === CAPABILITY_ROWS.length, 'our own column matches the fixed row
  * THEIR STRENGTHS COME BEFORE OUR ARGUMENT. Checked by position in the rendered page: a
  * comparison that opens with its own case has already told the reader what it is.
  */
-const strengthsAt = pageSrc.indexOf('What {competitor.name} is better at');
+// The heading is a translation key since i18n: t('What {name} is better at', { name: competitor.name }).
+const strengthsAt = Math.max(pageSrc.indexOf('What {competitor.name} is better at'), pageSrc.indexOf("t('What {name} is better at'"));
 const ourCaseAt = pageSrc.indexOf('Side by side');
 ok(strengthsAt > 0 && ourCaseAt > strengthsAt,
   'the competitor\'s strengths are rendered before the comparison table');

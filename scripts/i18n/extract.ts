@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SCAN_DIRS = ['App.tsx', 'pages', 'components', 'config', 'services', 'context', 'i18n'];
+// `assets` holds the generated media index, whose image alt texts are msg()-marked.
+export const SCAN_DIRS = ['App.tsx', 'pages', 'components', 'config', 'services', 'context', 'i18n', 'assets'];
 // Internal admin console stays English (design doc: admin is used only by the team).
 const SKIP = [/[\\/]components[\\/]admin[\\/]/, /[\\/]i18n[\\/]locales[\\/]/, /\.test\.tsx?$/];
 
@@ -40,6 +41,10 @@ export const extractFrom = (code: string): string[] => {
   const found: string[] = [];
   for (const m of code.matchAll(CALL)) found.push(unquote(m[2]));
   for (const m of code.matchAll(PLURAL)) { found.push(unquote(m[1])); found.push(unquote(m[2])); }
+  // <Seo title="…" description="…"> literals: Seo translates them itself (components/Seo.tsx).
+  for (const tag of code.matchAll(/<Seo\b[\s\S]*?\/>/g)) {
+    for (const m of tag[0].matchAll(/\b(?:title|description)="([^"]*)"/g)) found.push(m[1]);
+  }
   for (const m of code.matchAll(JSX_T)) {
     if (m[1] != null) found.push(m[1].replace(/\\"/g, '"'));
     else if (m[2] != null) found.push(m[2].replace(/\\'/g, "'"));

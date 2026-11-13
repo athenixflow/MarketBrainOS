@@ -3,14 +3,18 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { DocBlock, DocBlockTone } from '../../config/docs/types';
+import { DocBlock, DocBlockTone, tx } from '../../config/docs/types';
+import { t, msg } from '../../i18n/core';
+import { useT } from '../../i18n/react';
 import { scrollToHeading } from './useScrollSpy';
 
 // --- Inline markdown-lite renderer --------------------------------------------------------------
 
 const INLINE = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
 
-export const renderInline = (text: string): React.ReactNode[] => {
+export const renderInline = (source: string): React.ReactNode[] => {
+  // The whole paragraph is the translation unit; **bold**, `code` and [links](/path) survive translation.
+  const text = tx(source);
   const nodes: React.ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
@@ -39,10 +43,10 @@ export const renderInline = (text: string): React.ReactNode[] => {
 // --- Callout tones ------------------------------------------------------------------------------
 
 const TONE: Record<DocBlockTone, { box: string; label: string; dot: string; defaultTitle: string }> = {
-  info:    { box: 'bg-blue-50 border-blue-100',     label: 'text-blue-700',   dot: 'bg-blue-500',   defaultTitle: 'Note' },
-  tip:     { box: 'bg-green-50 border-green-100',    label: 'text-green-700',  dot: 'bg-green-500',  defaultTitle: 'Tip' },
-  warning: { box: 'bg-amber-50 border-amber-100',    label: 'text-amber-700',  dot: 'bg-amber-500',  defaultTitle: 'Heads up' },
-  danger:  { box: 'bg-red-50 border-red-100',        label: 'text-red-600',    dot: 'bg-red-500',    defaultTitle: 'Important' },
+  info:    { box: 'bg-blue-50 border-blue-100',     label: 'text-blue-700',   dot: 'bg-blue-500',   defaultTitle: msg('Note') },
+  tip:     { box: 'bg-green-50 border-green-100',    label: 'text-green-700',  dot: 'bg-green-500',  defaultTitle: msg('Tip') },
+  warning: { box: 'bg-amber-50 border-amber-100',    label: 'text-amber-700',  dot: 'bg-amber-500',  defaultTitle: msg('Heads up') },
+  danger:  { box: 'bg-red-50 border-red-100',        label: 'text-red-600',    dot: 'bg-red-500',    defaultTitle: msg('Important') },
 };
 
 // --- Block renderer -----------------------------------------------------------------------------
@@ -54,7 +58,7 @@ const Block: React.FC<{ block: DocBlock }> = ({ block }) => {
         <h2 id={block.id} className="scroll-mt-28 group flex items-center gap-3 text-xl lg:text-2xl font-bold tracking-tight text-[#0B0B0B] mt-14 first:mt-0 mb-5">
           <span className="w-6 h-[2px] bg-[#FF0000] rounded-full shrink-0" />
           {/* preventDefault: under HashRouter a native #id jump would clobber the route hash. */}
-          <a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); scrollToHeading(block.id); }} className="hover:opacity-70 transition-opacity">{block.text}</a>
+          <a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); scrollToHeading(block.id); }} className="hover:opacity-70 transition-opacity">{tx(block.text)}</a>
         </h2>
       );
 
@@ -93,7 +97,7 @@ const Block: React.FC<{ block: DocBlock }> = ({ block }) => {
         <div className={`border rounded-2xl p-5 mb-6 ${tone.box}`}>
           <div className="flex items-center gap-2 mb-2">
             <span className={`w-1.5 h-1.5 rounded-full ${tone.dot}`} />
-            <span className={`text-[10px] font-bold uppercase tracking-widest ${tone.label}`}>{block.title || tone.defaultTitle}</span>
+            <span className={`text-[10px] font-bold uppercase tracking-widest ${tone.label}`}>{block.title ? tx(block.title) : t(tone.defaultTitle)}</span>
           </div>
           <p className="text-[14px] leading-relaxed text-gray-600">{renderInline(block.text)}</p>
         </div>
@@ -104,13 +108,13 @@ const Block: React.FC<{ block: DocBlock }> = ({ block }) => {
       return (
         // min-w makes the scroller real (w-full alone let the table squash instead of overflowing).
         // Per-column alignment so money/token columns can be right-aligned and actually line up.
-        <div className="mb-8 overflow-x-auto rounded-2xl border border-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0000]" tabIndex={0} role="region" aria-label="Table">
+        <div className="mb-8 overflow-x-auto rounded-2xl border border-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0000]" tabIndex={0} role="region" aria-label={t('Table')}>
           <table className="w-full min-w-[520px] text-left border-collapse">
-            {block.caption && <caption className="text-left text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 sm:px-5 pt-4 pb-2">{block.caption}</caption>}
+            {block.caption && <caption className="text-left text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 sm:px-5 pt-4 pb-2">{tx(block.caption)}</caption>}
             <thead>
               <tr className="bg-gray-50">
                 {block.headers.map((h, i) => (
-                  <th key={i} className={`text-[10px] font-bold uppercase tracking-widest text-gray-500 px-4 sm:px-5 py-3 border-b border-gray-100 whitespace-nowrap ${block.align?.[i] === 'right' ? 'text-right' : 'text-left'}`}>{h}</th>
+                  <th key={i} className={`text-[10px] font-bold uppercase tracking-widest text-gray-500 px-4 sm:px-5 py-3 border-b border-gray-100 whitespace-nowrap ${block.align?.[i] === 'right' ? 'text-right' : 'text-left'}`}>{tx(h)}</th>
                 ))}
               </tr>
             </thead>
@@ -132,7 +136,7 @@ const Block: React.FC<{ block: DocBlock }> = ({ block }) => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           {block.pairs.map((p, i) => (
             <div key={i} className="rounded-2xl border border-gray-100 bg-gray-50/60 p-4">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">{p.label}</p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-1.5">{tx(p.label)}</p>
               <p className="text-[13px] font-bold text-[#0B0B0B] leading-snug">{renderInline(p.value)}</p>
             </div>
           ))}
@@ -147,8 +151,9 @@ const Block: React.FC<{ block: DocBlock }> = ({ block }) => {
   }
 };
 
-const DocsBlocks: React.FC<{ blocks: DocBlock[] }> = ({ blocks }) => (
-  <>{blocks.map((b, i) => <Block key={i} block={b} />)}</>
-);
+const DocsBlocks: React.FC<{ blocks: DocBlock[] }> = ({ blocks }) => {
+  useT(); // re-render when the language changes
+  return <>{blocks.map((b, i) => <Block key={i} block={b} />)}</>;
+};
 
 export default DocsBlocks;

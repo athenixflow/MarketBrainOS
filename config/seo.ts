@@ -1,3 +1,5 @@
+import { msg } from '../i18n/core';
+
 // SEO constants + per-page metadata. Single source of truth for the canonical origin, site name,
 // default social image, and the marketing-page copy consumed by <Seo> (components/Seo.tsx).
 
@@ -36,38 +38,38 @@ export interface PageSeo { title: string; description: string; path: string; }
 export const MARKETING_SEO: Record<string, PageSeo> = {
   home: {
     // 51 chars. Was 81, which truncated in SERPs; every other route is 22-43.
-    title: 'MarketBrain OS | AI Marketing Intelligence Platform',
-    description: 'MarketBrain OS is the pre-spend review for marketing decisions. Audit a landing page from its URL, compare ad variants, and pressure-test a plan — a scored report with ranked fixes, before the budget is spent.',
+    title: msg('MarketBrain OS | AI Marketing Intelligence Platform'),
+    description: msg('MarketBrain OS is the pre-spend review for marketing decisions. Audit a landing page from its URL, compare ad variants, and pressure-test a plan — a scored report with ranked fixes, before the budget is spent.'),
     path: '/',
   },
   features: {
-    title: 'Features',
-    description: "Explore MarketBrain OS's 14 AI marketing tools across five suites — audience, market, competitor, messaging, campaign, offer, growth, conversion, and workflow intelligence.",
+    title: msg('Features'),
+    description: msg("Explore MarketBrain OS's 14 AI marketing tools across five suites — audience, market, competitor, messaging, campaign, offer, growth, conversion, and workflow intelligence."),
     path: '/features',
   },
   pricing: {
-    title: 'Pricing & Plans',
-    description: 'Simple, transparent pricing for MarketBrain OS. Free, Pro, Team, Agency, and Enterprise plans with monthly token allowances on paid plans and pay-as-you-go top-ups.',
+    title: msg('Pricing & Plans'),
+    description: msg('Simple, transparent pricing for MarketBrain OS. Free, Pro, Team, Agency, and Enterprise plans with monthly token allowances on paid plans and pay-as-you-go top-ups.'),
     path: '/pricing',
   },
   about: {
-    title: 'About',
-    description: 'The mission behind MarketBrain OS — the decision-support operating system that turns marketing guesswork into data-backed, AI-driven intelligence.',
+    title: msg('About'),
+    description: msg('The mission behind MarketBrain OS — the decision-support operating system that turns marketing guesswork into data-backed, AI-driven intelligence.'),
     path: '/about',
   },
   faq: {
-    title: 'Frequently Asked Questions',
-    description: 'Answers to common questions about MarketBrain OS — how tokens work, pricing, the tools included, data handling, and how to get started.',
+    title: msg('Frequently Asked Questions'),
+    description: msg('Answers to common questions about MarketBrain OS — how tokens work, pricing, the tools included, data handling, and how to get started.'),
     path: '/faq',
   },
   privacy: {
-    title: 'Privacy Policy',
-    description: 'How MarketBrain OS collects, uses, stores, and protects your data — including account information, analysis content, AI processing, and your privacy rights.',
+    title: msg('Privacy Policy'),
+    description: msg('How MarketBrain OS collects, uses, stores, and protects your data — including account information, analysis content, AI processing, and your privacy rights.'),
     path: '/privacy',
   },
   terms: {
-    title: 'Terms of Service',
-    description: 'The terms governing your use of MarketBrain OS — accounts, plans and tokens, acceptable use, AI-output disclaimers, and your rights and responsibilities.',
+    title: msg('Terms of Service'),
+    description: msg('The terms governing your use of MarketBrain OS — accounts, plans and tokens, acceptable use, AI-output disclaimers, and your rights and responsibilities.'),
     path: '/terms',
   },
 };

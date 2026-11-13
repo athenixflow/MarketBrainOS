@@ -2,7 +2,8 @@
 // Combines the category content modules into ordered categories + a flat article list, and provides
 // lookups plus a lightweight client-side search over titles, section headings, keywords, and text.
 
-import { DocArticle, DocCategory, DocSearchResult, articleText, articleHeadings } from './types';
+import { DocArticle, DocCategory, DocSearchResult, articleText, articleHeadings, tx } from './types';
+import { getLang, msg } from '../../i18n/core';
 import { gettingStartedArticles } from './gettingStarted';
 import { toolArticles } from './toolDocs';
 import { billingArticles } from './tokensBilling';
@@ -12,13 +13,13 @@ import { adminArticles } from './admin';
 import { referenceArticles } from './reference';
 
 export const DOC_CATEGORIES: DocCategory[] = [
-  { id: 'getting-started', title: 'Getting Started', icon: 'rocket', summary: 'Orientation, core concepts, and your first analysis.' },
-  { id: 'tools', title: 'Analysis Tools', icon: 'sparkles', summary: 'Exhaustive guides for all 14 tools across five suites, plus the free page scorer anyone can use.' },
-  { id: 'billing', title: 'Tokens, Plans & Billing', icon: 'coin', summary: 'How tokens work, plan tiers, the store, and billing.' },
-  { id: 'organizations', title: 'Collaboration & Organizations', icon: 'users', summary: 'Scopes, Team, Agency, Enterprise, and roles.' },
-  { id: 'account', title: 'Account & Settings', icon: 'gear', summary: 'Profile, settings, history, and reports.' },
-  { id: 'admin', title: 'Admin — Control Center', icon: 'shield', summary: 'The governance console for platform administrators.' },
-  { id: 'reference', title: 'Reference', icon: 'book', summary: 'Token costs, glossary, limits, and support.' },
+  { id: 'getting-started', title: msg('Getting Started'), icon: 'rocket', summary: msg('Orientation, core concepts, and your first analysis.') },
+  { id: 'tools', title: msg('Analysis Tools'), icon: 'sparkles', summary: msg('Exhaustive guides for all 14 tools across five suites, plus the free page scorer anyone can use.') },
+  { id: 'billing', title: msg('Tokens, Plans & Billing'), icon: 'coin', summary: msg('How tokens work, plan tiers, the store, and billing.') },
+  { id: 'organizations', title: msg('Collaboration & Organizations'), icon: 'users', summary: msg('Scopes, Team, Agency, Enterprise, and roles.') },
+  { id: 'account', title: msg('Account & Settings'), icon: 'gear', summary: msg('Profile, settings, history, and reports.') },
+  { id: 'admin', title: msg('Admin — Control Center'), icon: 'shield', summary: msg('The governance console for platform administrators.') },
+  { id: 'reference', title: msg('Reference'), icon: 'book', summary: msg('Token costs, glossary, limits, and support.') },
 ];
 
 const ARTICLES_BY_CATEGORY: Record<string, DocArticle[]> = {
@@ -59,13 +60,23 @@ interface IndexEntry {
   text: string;
 }
 
-const INDEX: IndexEntry[] = DOC_ARTICLES.map((article) => ({
-  article,
-  title: article.title.toLowerCase(),
-  headings: articleHeadings(article).map((h) => ({ ...h, lc: h.text.toLowerCase() })),
-  keywords: (article.keywords || []).join(' ').toLowerCase(),
-  text: articleText(article).toLowerCase(),
-}));
+// The index is built from the visible (translated) text, so it is rebuilt when the language changes.
+let indexLang: string | null = null;
+let INDEX: IndexEntry[] = [];
+const getIndex = (): IndexEntry[] => {
+  const lang = getLang();
+  if (indexLang !== lang) {
+    INDEX = DOC_ARTICLES.map((article) => ({
+      article,
+      title: tx(article.title).toLowerCase(),
+      headings: articleHeadings(article).map((h) => ({ ...h, lc: h.text.toLowerCase() })),
+      keywords: (article.keywords || []).join(' ').toLowerCase(),
+      text: articleText(article).toLowerCase(),
+    }));
+    indexLang = lang;
+  }
+  return INDEX;
+};
 
 const makeSnippet = (text: string, needle: string): string => {
   const i = text.indexOf(needle);
@@ -85,7 +96,7 @@ export const searchDocs = (query: string, limit = 12): DocSearchResult[] => {
   const terms = q.split(/\s+/).filter(Boolean);
 
   const results: DocSearchResult[] = [];
-  for (const entry of INDEX) {
+  for (const entry of getIndex()) {
     let score = 0;
     let anchorId: string | undefined;
     let anchorText: string | undefined;

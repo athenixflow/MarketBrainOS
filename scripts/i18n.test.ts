@@ -58,6 +58,15 @@ for (const lang of TARGET_LANGS) {
   ok(missing.length === 0, `${lang}: every string translated${missing.length ? ` — ${missing.length} missing, e.g. ${missing.slice(0, 5).map((m) => JSON.stringify(m)).join(', ')} (run: npx tsx scripts/i18n/status.ts)` : ''}`);
   const badPh = [...sources.keys()].filter((k) => k in dict && placeholders(k).join() !== placeholders(dict[k]).join());
   ok(badPh.length === 0, `${lang}: placeholders kept${badPh.length ? ` — wrong in ${badPh.slice(0, 5).map((m) => JSON.stringify(m)).join(', ')}` : ''}`);
+  // Docs paragraphs carry inline markup (**bold**, `code`, [label](/path)): a translation must keep the
+  // same link targets and the same number of bold/code markers, or a link breaks or bold runs on.
+  const markup = (s: string) => [
+    [...s.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]).sort().join('|'),
+    (s.match(/\*\*/g) || []).length,
+    (s.match(/`/g) || []).length,
+  ].join('#');
+  const badMarkup = [...sources.keys()].filter((k) => k in dict && /\*\*|`|\]\(/.test(k) && markup(k) !== markup(dict[k]));
+  ok(badMarkup.length === 0, `${lang}: inline markup and link targets kept${badMarkup.length ? ` — ${badMarkup.slice(0, 3).map((m) => JSON.stringify(m.slice(0, 60))).join(', ')}` : ''}`);
   const claims = Object.entries(dict).filter(([, v]) => BANNED[lang].test(v));
   ok(claims.length === 0, `${lang}: no prediction claims${claims.length ? ` — ${claims.slice(0, 3).map(([k]) => JSON.stringify(k)).join(', ')}` : ''}`);
 }

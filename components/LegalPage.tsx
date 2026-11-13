@@ -6,6 +6,8 @@ import PublicLayout from './PublicLayout';
 import AnimatedSection from './AnimatedSection';
 import Seo from './Seo';
 import { PageSeo } from '../config/seo';
+import { localizedPath } from '../config/languages';
+import { useT } from '../i18n/react';
 
 // A titled block of policy prose. Keep body copy inside <p>/LegalList for consistent spacing.
 // `id` makes the section a link target (e.g. /privacy#s11 from the consent banner).
@@ -38,7 +40,8 @@ const LegalPage: React.FC<{
 }> = ({ seo, eyebrow, title, lastUpdated, intro, children }) => {
   // BrowserRouter does not scroll to #hash on client-side navigation; the browser only does it on a
   // full load. Do it here so in-app links like /privacy#s11 land on the section.
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
+  const { t, lang } = useT();
   useEffect(() => {
     if (!hash) return;
     const el = document.getElementById(hash.slice(1));
@@ -51,7 +54,14 @@ const LegalPage: React.FC<{
     <AnimatedSection as="section" index={0} className="pt-24 pb-10 px-6 md:px-12 max-w-4xl mx-auto">
       <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">{eyebrow}</span>
       <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-5 leading-[1.1]">{title}</h1>
-      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Last updated · {lastUpdated}</p>
+      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">{t('Last updated · {date}', { date: lastUpdated })}</p>
+      {lang !== 'en' && (
+        <p className="mt-6 text-sm text-gray-300 leading-relaxed border border-gray-800 rounded-xl px-4 py-3">
+          {t('This is a translation provided for convenience. The English version is the legally binding one; if the two differ, the English version applies.')}{' '}
+          {/* Plain <a>: the router runs under the /<lang> basename, so a <Link> could not leave it. */}
+          <a href={`${localizedPath(pathname, 'en')}?hl=en`} className="text-[#FF0000] hover:opacity-70 transition-opacity font-bold underline underline-offset-4">{t('Read the English version')}</a>
+        </p>
+      )}
       <div className="mt-8 text-lg text-gray-400 font-medium leading-relaxed">{intro}</div>
     </AnimatedSection>
     <div className="pb-16">{children}</div>

@@ -94,8 +94,10 @@ export const LanguageSync: React.FC<{
     }
     // Signed in, nothing saved yet, browsing in a language: save it.
     if (signedIn && !profileLanguage && current !== 'en' && saveProfileLanguage) saveProfileLanguage(current);
-    // A plain address and a saved non-English choice: go to it.
-    if (!URL_LANG) {
+    // A plain address and a saved non-English choice: go to it — unless the visitor asked for English on
+    // purpose (?hl=en, e.g. the legal pages' "Read the English version" link).
+    const askedForEnglish = new URLSearchParams(window.location.search).get('hl') === 'en';
+    if (!URL_LANG && !askedForEnglish) {
       const want = profileLang ?? readStoredLanguage();
       if (want && want !== 'en') goToLanguage(want);
     }

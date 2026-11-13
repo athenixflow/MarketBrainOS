@@ -8,6 +8,7 @@
  * page is a claim, and nobody has stood behind this one yet.
  */
 import raw from './landingPageStudy2026.json';
+import { msg } from '../../i18n/core';
 
 export interface Rate { num: number; den: number; pct: number | null }
 
@@ -43,3 +44,15 @@ export const STUDY_CSV = '/research/landing-page-study-2026.csv';
 /** Published = a person said so AND there is a result to publish. Either alone is not enough. */
 export const isStudyPublished = (s: StudySummary = STUDY): boolean =>
   s.published === true && !!s.all && s.all.n > 0 && !!s.method;
+
+/*
+ * Category labels and country-group names arrive from the generated JSON (scripts/study/aggregate.ts), which
+ * cannot call msg(). They are listed here so the translation extractor sees them; the page shows t(label).
+ */
+export const STUDY_LABELS = [
+  msg('Features without outcomes'), msg('Friction at the next step'), msg('Generic or jargon-heavy copy'),
+  msg('Missing or thin proof'), msg('Mixed or mismatched audience'), msg('Objections left unanswered'),
+  msg('Other'), msg('Price absent or unclear'), msg('Structure and hierarchy'), msg('Trust and risk gaps'),
+  msg('Unclear what it is or who it is for'), msg('Weak or competing calls to action'),
+  msg('Global'), msg('Kenya'), msg('Nigeria'), msg('Other Africa'), msg('South Africa'),
+];

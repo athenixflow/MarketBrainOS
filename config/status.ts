@@ -16,15 +16,15 @@ export interface Incident {
   started: string;
   /** ISO date-time it was resolved; null while ongoing. */
   resolved: string | null;
-  title: string;
+  title: string; // English source (msg()), shown with t()
   /** What happened and what users should do, in plain words. */
-  detail: string;
+  detail: string; // English source (msg()), shown with t()
 }
 
 export const STATUS: { state: ServiceState; updated: string; message: string; incidents: Incident[] } = {
   state: 'operational',
   updated: '2026-09-29T15:00:00Z',
-  message: 'All tools are running normally.',
+  message: msg('All tools are running normally.'),
   incidents: [],
 };
 

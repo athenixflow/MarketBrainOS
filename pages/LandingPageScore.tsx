@@ -5,6 +5,8 @@ import AnimatedSection from '../components/AnimatedSection';
 import Seo from '../components/Seo';
 import { functionsBaseUrl } from '../services/firebase';
 import { track } from '../services/analytics';
+import { useT } from '../i18n/react';
+import { getLang } from '../i18n/core';
 
 /**
  * THE FREE SCORER (GTM part 10, DO-NEXT #10) — the one thing a stranger can try.
@@ -23,6 +25,7 @@ import { track } from '../services/analytics';
  * refusals. A client-side limit would be a suggestion.
  */
 const LandingPageScore: React.FC = () => {
+  const { t } = useT();
   const [url, setUrl] = useState('');
   const [state, setState] = useState<'idle' | 'running' | 'done' | 'error'>('idle');
   const [result, setResult] = useState<PublicScore | null>(null);
@@ -42,20 +45,20 @@ const LandingPageScore: React.FC = () => {
       const res = await fetch(`${functionsBaseUrl}/publicPageScore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: target }),
+        body: JSON.stringify({ url: target, lang: getLang() }),
       });
       const data = await res.json();
       if (!res.ok) {
         /* The server's own words: a per-IP limit, a daily ceiling and an unreadable page
            are three different problems, and only one of them is the visitor's to fix. */
-        setError(String(data?.error || 'That did not work. Try again shortly.'));
+        setError(String(data?.error || t('That did not work. Try again shortly.')));
         setState('error');
         return;
       }
       setResult(data as PublicScore);
       setState('done');
     } catch {
-      setError('Could not reach the scorer. Check your connection and try again.');
+      setError(t('Could not reach the scorer. Check your connection and try again.'));
       setState('error');
     }
   };
@@ -69,17 +72,16 @@ const LandingPageScore: React.FC = () => {
       />
 
       <AnimatedSection as="section" index={0} className="py-24 px-6 md:px-12 max-w-4xl mx-auto">
-        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">Free · no account</span>
+        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">{t('Free · no account')}</span>
         <h1 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
-          Score a landing page before you spend on it.
+          {t('Score a landing page before you spend on it.')}
         </h1>
         <p className="text-lg text-gray-400 leading-relaxed mb-10 max-w-2xl">
-          Paste any public page. You get a 0–100 conversion score, a one-line verdict and the
-          three most costly blockers — read from the live page, not guessed from the address.
+          {t('Paste any public page. You get a 0–100 conversion score, a one-line verdict and the three most costly blockers — read from the live page, not guessed from the address.')}
         </p>
 
         <form onSubmit={run} className="flex flex-col sm:flex-row gap-4 mb-4">
-          <label htmlFor="page-url" className="sr-only">Page address</label>
+          <label htmlFor="page-url" className="sr-only">{t('Page address')}</label>
           <input
             id="page-url"
             type="url"
@@ -95,27 +97,26 @@ const LandingPageScore: React.FC = () => {
             disabled={state === 'running' || !url.trim()}
             className="bg-[#E00000] text-white px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest disabled:bg-gray-800 disabled:text-gray-600 transition-colors whitespace-nowrap"
           >
-            {state === 'running' ? 'Reading the page…' : 'Score it'}
+            {state === 'running' ? t('Reading the page…') : t('Score it')}
           </button>
         </form>
         <p className="text-xs text-gray-400 mb-16">
-          Three pages a day, free. The full audit — every blocker, the fixes and ready-to-paste
-          rewrites — is in the free account.
+          {t('Three pages a day, free. The full audit — every blocker, the fixes and ready-to-paste rewrites — is in the free account.')}
         </p>
 
         {state === 'running' && (
           <p className="text-gray-400" role="status">
-            Fetching the page and reading it. This usually takes about twenty seconds.
+            {t('Fetching the page and reading it. This usually takes about twenty seconds.')}
           </p>
         )}
 
         {state === 'error' && error && (
           <div role="alert" className="border border-gray-800 rounded-2xl p-6 bg-[#121212]">
-            <p className="text-white font-bold mb-2">That did not work</p>
+            <p className="text-white font-bold mb-2">{t('That did not work')}</p>
             <p className="text-gray-400">{error}</p>
             <Link to="/auth" onClick={() => track('free_tool_unlock_clicked', { from: 'error' })}
               className="inline-block mt-5 text-[#FF0000] font-bold text-sm uppercase tracking-widest">
-              Create a free account →
+              {t('Create a free account →')}
             </Link>
           </div>
         )}
@@ -123,7 +124,7 @@ const LandingPageScore: React.FC = () => {
         {state === 'done' && result && (
           <div className="border border-gray-800 rounded-2xl p-8 bg-[#121212]">
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-6 break-all">
-              {result.url}{result.cached ? ' · scored earlier today' : ''}
+              {result.url}{result.cached ? t(' · scored earlier today') : ''}
             </p>
             {result.score != null && (
               <div className="flex items-baseline gap-2 mb-6">
@@ -134,7 +135,7 @@ const LandingPageScore: React.FC = () => {
             {result.summary && <p className="text-lg text-gray-300 mb-8">{result.summary}</p>}
 
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">
-              The three biggest blockers
+              {t('The three biggest blockers')}
             </p>
             <ol className="space-y-5 mb-10">
               {result.blockers.map((b, i) => (
@@ -157,7 +158,7 @@ const LandingPageScore: React.FC = () => {
                 onClick={() => track('free_tool_unlock_clicked', { from: 'result', score: result.score })}
                 className="inline-block bg-white text-[#0B0B0B] px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest"
               >
-                Get the full audit — free account
+                {t('Get the full audit — free account')}
               </Link>
             </div>
           </div>

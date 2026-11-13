@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import PublicLayout from '../components/PublicLayout';
 import AnimatedSection from '../components/AnimatedSection';
 import Seo from '../components/Seo';
+import { useT, T } from '../i18n/react';
+import { t, formatDate } from '../i18n/core';
 import {
   CAPABILITY_ROWS, COMPETITORS, Capability, Competitor, OURS, isPublishable,
 } from '../config/pseo/competitors';
@@ -25,9 +27,10 @@ import {
  */
 /* In the currency the vendor's page showed; never converted (see CompetitorPlan.currency). */
 const formatPrice = (amount: number, currency: 'USD' | 'NGN' = 'USD') =>
-  currency === 'NGN' ? `NGN ${amount.toLocaleString('en-US')}/mo` : `$${amount}/mo`;
+  t('{price}/mo', { price: currency === 'NGN' ? `NGN ${amount.toLocaleString('en-US')}` : `$${amount}` });
 
 const Compare: React.FC = () => {
+  useT();
   const { slug } = useParams<{ slug: string }>();
   const competitor = COMPETITORS.find((c) => c.slug === slug);
 
@@ -36,8 +39,8 @@ const Compare: React.FC = () => {
       <PublicLayout>
         <Seo title="Comparison not found" description="No such comparison." path="/compare" noindex />
         <AnimatedSection as="section" index={0} className="py-24 px-6 md:px-12 max-w-3xl mx-auto">
-          <h1 className="text-3xl font-bold text-white mb-4">No such comparison</h1>
-          <Link to="/features" className="text-[#FF0000] font-bold">See what MarketBrain OS does →</Link>
+          <h1 className="text-3xl font-bold text-white mb-4">{t('No such comparison')}</h1>
+          <Link to="/features" className="text-[#FF0000] font-bold">{t('See what MarketBrain OS does →')}</Link>
         </AnimatedSection>
       </PublicLayout>
     );
@@ -48,8 +51,8 @@ const Compare: React.FC = () => {
   return (
     <PublicLayout>
       <Seo
-        title={`MarketBrain OS vs ${competitor.name}`}
-        description={`An honest comparison of MarketBrain OS and ${competitor.name} for reviewing marketing work before you spend.`}
+        title={t('MarketBrain OS vs {name}', { name: competitor.name })}
+        description={t('An honest comparison of MarketBrain OS and {name} for reviewing marketing work before you spend.', { name: competitor.name })}
         path={`/compare/${competitor.slug}`}
         /* AN UNVERIFIED PAGE IS NOT INDEXED. It stays reachable by direct link — somebody
            mid-decision should still see it — but it does not ask to be found. */
@@ -58,9 +61,9 @@ const Compare: React.FC = () => {
       />
 
       <AnimatedSection as="section" index={0} className="py-24 px-6 md:px-12 max-w-4xl mx-auto">
-        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">Comparison</span>
+        <span className="text-sm font-bold text-[#FF0000] uppercase tracking-[0.2em] mb-6 block">{t('Comparison')}</span>
         <h1 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
-          MarketBrain OS vs {competitor.name}
+          {t('MarketBrain OS vs {name}', { name: competitor.name })}
         </h1>
 
         {/*
@@ -69,45 +72,44 @@ const Compare: React.FC = () => {
           wrote this page.
         */}
         <p className="text-sm text-gray-400 border border-gray-800 rounded-2xl px-5 py-4 mb-10">
-          <strong className="text-gray-300">Who wrote this:</strong> we make MarketBrain OS.
-          We have tried to describe {competitor.name} as its own users would. Where a figure is
-          not public we say so and link to their page rather than guess.
+          <strong className="text-gray-300">{t('Who wrote this:')}</strong>{' '}
+          {t('we make MarketBrain OS. We have tried to describe {name} as its own users would. Where a figure is not public we say so and link to their page rather than guess.', { name: competitor.name })}
         </p>
 
         {!publishable && (
           <div role="status" className="border border-[#FF0000]/40 bg-[#FF0000]/5 rounded-2xl px-5 py-4 mb-10">
-            <p className="text-white font-bold mb-1">These figures are being re-verified</p>
+            <p className="text-white font-bold mb-1">{t('These figures are being re-verified')}</p>
             <p className="text-gray-400 text-sm">
-              {competitor.name}’s plans change without notice, and ours were last checked
-              {competitor.verifiedOn ? ` on ${competitor.verifiedOn}` : ' never'}. Until somebody has
-              re-read their pricing page, this comparison stays out of search and the numbers below
-              are marked unavailable. <a href={competitor.pricingUrl} className="text-[#FF0000] font-bold" rel="nofollow noopener" target="_blank">Check {competitor.name}’s pricing →</a>
+              {competitor.verifiedOn
+                ? t('{name}’s plans change without notice, and ours were last checked on {date}. Until somebody has re-read their pricing page, this comparison stays out of search and the numbers below are marked unavailable.', { name: competitor.name, date: formatDate(competitor.verifiedOn) })
+                : t('{name}’s plans change without notice, and ours were last checked never. Until somebody has re-read their pricing page, this comparison stays out of search and the numbers below are marked unavailable.', { name: competitor.name })}{' '}
+              <a href={competitor.pricingUrl} className="text-[#FF0000] font-bold" rel="nofollow noopener" target="_blank">{t('Check {name}’s pricing →', { name: competitor.name })}</a>
             </p>
           </div>
         )}
 
         {/* THEIR CASE, BEFORE OURS. */}
-        <h2 className="text-2xl font-bold text-white mb-5">What {competitor.name} is better at</h2>
+        <h2 className="text-2xl font-bold text-white mb-5">{t('What {name} is better at', { name: competitor.name })}</h2>
         <ul className="space-y-3 mb-12">
           {competitor.strengths.map((s) => (
-            <li key={s} className="text-gray-400 border-l-2 border-gray-700 pl-5">{s}</li>
+            <li key={s} className="text-gray-400 border-l-2 border-gray-700 pl-5">{t(s)}</li>
           ))}
         </ul>
 
-        <h2 className="text-2xl font-bold text-white mb-5">Side by side</h2>
-        <div className="overflow-x-auto mb-12 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0000] rounded-sm" tabIndex={0} role="region" aria-label="Comparison table">
+        <h2 className="text-2xl font-bold text-white mb-5">{t('Side by side')}</h2>
+        <div className="overflow-x-auto mb-12 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF0000] rounded-sm" tabIndex={0} role="region" aria-label={t('Comparison table')}>
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
               <tr className="border-b border-gray-800">
-                <th className="py-3 pr-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Can it…</th>
-                <th className="py-3 px-4 text-[10px] font-bold text-white uppercase tracking-widest">MarketBrain OS</th>
+                <th className="py-3 pr-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('Can it…')}</th>
+                <th className="py-3 px-4 text-[10px] font-bold text-white uppercase tracking-widest">{t('MarketBrain OS')}</th>
                 <th className="py-3 pl-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest">{competitor.name}</th>
               </tr>
             </thead>
             <tbody>
               {CAPABILITY_ROWS.map((row, i) => (
                 <tr key={row} className="border-b border-gray-900">
-                  <td className="py-4 pr-4 text-gray-400 text-sm">{row}</td>
+                  <td className="py-4 pr-4 text-gray-400 text-sm">{t(row)}</td>
                   <td className="py-4 px-4"><Mark value={OURS[i]!} /></td>
                   <td className="py-4 pl-4"><Mark value={competitor.capabilities[i]!} /></td>
                 </tr>
@@ -116,48 +118,47 @@ const Compare: React.FC = () => {
           </table>
         </div>
 
-        <h2 className="text-2xl font-bold text-white mb-5">What each costs</h2>
+        <h2 className="text-2xl font-bold text-white mb-5">{t('What each costs')}</h2>
         <ul className="space-y-3 mb-4">
           {competitor.plans.map((p) => (
             <li key={p.name} className="flex justify-between gap-4 border-b border-gray-900 py-3">
-              <span className="text-gray-400">{competitor.name} {p.name}{p.note ? ` (${p.note})` : ''}</span>
+              <span className="text-gray-400">{p.note ? t('{plan} ({note})', { plan: `${competitor.name} ${t(p.name)}`, note: t(p.note) }) : `${competitor.name} ${t(p.name)}`}</span>
               <span className="text-gray-300 font-bold">
                 {/* NEVER A GUESS. A missing figure says so and points at the source. */}
-                {p.monthly == null ? 'Not publicly available' : formatPrice(p.monthly, p.currency)}
+                {p.monthly == null ? t('Not publicly available') : formatPrice(p.monthly, p.currency)}
               </span>
             </li>
           ))}
         </ul>
         {competitor.plans.some((p) => p.currency === 'NGN') && (
           <p className="text-xs text-gray-400 mb-2">
-            Shown in naira: {competitor.name}’s pricing page shows prices by country, and these are the figures
-            it showed from Nigeria. We have not converted them — check the page for your own country.
+            {t('Shown in naira: {name}’s pricing page shows prices by country, and these are the figures it showed from Nigeria. We have not converted them — check the page for your own country.', { name: competitor.name })}
           </p>
         )}
         <p className="text-xs text-gray-400 mb-12">
           <a href={competitor.pricingUrl} rel="nofollow noopener" target="_blank" className="underline">
-            {competitor.name}’s own pricing page
+            {t('{name}’s own pricing page', { name: competitor.name })}
           </a>
-          {competitor.verifiedOn ? ` · we last checked it on ${competitor.verifiedOn}` : ' · not yet checked by us'}.
-          Our own prices are on <Link to="/pricing" className="underline">our pricing page</Link>.
+          {competitor.verifiedOn ? t(' · we last checked it on {date}', { date: formatDate(competitor.verifiedOn) }) : t(' · not yet checked by us')}.{' '}
+          <T k="Our own prices are on {link}." link={<Link to="/pricing" className="underline">{t('our pricing page')}</Link>} />
         </p>
 
-        <h2 className="text-2xl font-bold text-white mb-5">Questions people actually ask</h2>
+        <h2 className="text-2xl font-bold text-white mb-5">{t('Questions people actually ask')}</h2>
         <dl className="space-y-6 mb-12">
           {competitor.faq.map((f) => (
             <div key={f.q}>
-              <dt className="text-white font-bold mb-2">{f.q}</dt>
-              <dd className="text-gray-400">{f.a}</dd>
+              <dt className="text-white font-bold mb-2">{t(f.q)}</dt>
+              <dd className="text-gray-400">{t(f.a)}</dd>
             </div>
           ))}
         </dl>
 
         <div className="border-t border-gray-800 pt-8">
           <p className="text-gray-400 mb-5">
-            The quickest way to decide is to run one page through both and compare what comes back.
+            {t('The quickest way to decide is to run one page through both and compare what comes back.')}
           </p>
           <Link to="/tools/landing-page-score" className="inline-block bg-[#E00000] text-white px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest">
-            Score a page free, no account
+            {t('Score a page free, no account')}
           </Link>
         </div>
       </AnimatedSection>
@@ -167,7 +168,8 @@ const Compare: React.FC = () => {
 
 /** 'unknown' is rendered as unknown. A blank cell reads as "no" and would be a claim. */
 const Mark: React.FC<{ value: Capability }> = ({ value }) => {
-  const label = value === 'yes' ? 'Yes' : value === 'no' ? 'No' : value === 'partial' ? 'Partly' : 'Not checked';
+  useT();
+  const label = value === 'yes' ? t('Yes') : value === 'no' ? t('No') : value === 'partial' ? t('Partly') : t('Not checked');
   const tone = value === 'yes' ? 'text-green-400' : value === 'no' ? 'text-gray-400' : 'text-gray-400';
   return <span className={`text-sm font-bold ${tone}`}>{label}</span>;
 };
@@ -184,9 +186,9 @@ const comparisonJsonLd = (c: Competitor) => [
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.marketbrainos.app/' },
-      { '@type': 'ListItem', position: 2, name: 'Comparisons', item: 'https://www.marketbrainos.app/compare' },
-      { '@type': 'ListItem', position: 3, name: `vs ${c.name}` },
+      { '@type': 'ListItem', position: 1, name: t('Home'), item: 'https://www.marketbrainos.app/' },
+      { '@type': 'ListItem', position: 2, name: t('Comparisons'), item: 'https://www.marketbrainos.app/compare' },
+      { '@type': 'ListItem', position: 3, name: t('vs {name}', { name: c.name }) },
     ],
   },
   {
@@ -194,8 +196,8 @@ const comparisonJsonLd = (c: Competitor) => [
     '@type': 'FAQPage',
     mainEntity: c.faq.map((f) => ({
       '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
+      name: t(f.q),
+      acceptedAnswer: { '@type': 'Answer', text: t(f.a) },
     })),
   },
 ];

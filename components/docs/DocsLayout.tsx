@@ -10,11 +10,13 @@ import DocsSidebar from './DocsSidebar';
 import DocsSearch from './DocsSearch';
 import Icon from './icons';
 import { useOverlayLock } from '../useOverlayLock';
+import { useT } from '../../i18n/react';
 
 const SearchCtx = createContext<{ openSearch: () => void }>({ openSearch: () => {} });
 export const useDocsSearch = () => useContext(SearchCtx);
 
 const DocsLayout: React.FC = () => {
+  const { t } = useT();
   const { user } = useAuth();
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -38,12 +40,12 @@ const DocsLayout: React.FC = () => {
         <header className="sticky top-0 z-40 bg-[#0B0B0B]/90 backdrop-blur-xl border-b border-gray-900/50">
           <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <button onClick={() => setDrawerOpen(true)} className="lg:hidden text-gray-300 p-1" aria-label="Open navigation">
+              <button onClick={() => setDrawerOpen(true)} className="lg:hidden text-gray-300 p-1" aria-label={t('Open navigation')}>
                 <Icon name="menu" className="w-6 h-6" />
               </button>
               <Link to="/documentation" className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-[#FF0000] rounded-lg flex items-center justify-center font-bold text-white text-xs transform -rotate-6">M</div>
-                <span className="text-sm font-bold tracking-[0.2em] text-white uppercase hidden sm:inline">Docs</span>
+                <span className="text-sm font-bold tracking-[0.2em] text-white uppercase hidden sm:inline">{t('Docs')}</span>
               </Link>
             </div>
 
@@ -52,17 +54,17 @@ const DocsLayout: React.FC = () => {
               className="group flex-1 max-w-md flex items-center gap-3 bg-[#141414] border border-gray-800 hover:border-gray-600 rounded-xl px-4 py-2.5 text-left transition-colors"
             >
               <Icon name="search" className="w-4 h-4 text-gray-500" />
-              <span className="text-[13px] text-gray-400 flex-1">Search the docs…</span>
-              <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 rounded px-1.5 py-0.5">Ctrl K</span>
+              <span className="text-[13px] text-gray-400 flex-1">{t('Search the docs…')}</span>
+              <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 rounded px-1.5 py-0.5">{t('Ctrl K')}</span>
             </button>
 
             <div className="flex items-center gap-4 shrink-0">
               {user ? (
-                <Link to="/" className="text-[11px] font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">Open app</Link>
+                <Link to="/" className="text-[11px] font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">{t('Open app')}</Link>
               ) : (
                 <>
-                  <Link to="/auth" className="hidden sm:inline text-[11px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors">Sign In</Link>
-                  <Link to="/auth" className="text-[11px] font-bold uppercase tracking-widest bg-[#E00000] text-white px-4 py-2 rounded-xl hover:bg-[#D40000] transition-colors">Start Free</Link>
+                  <Link to="/auth" className="hidden sm:inline text-[11px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors">{t('Sign In')}</Link>
+                  <Link to="/auth" className="text-[11px] font-bold uppercase tracking-widest bg-[#E00000] text-white px-4 py-2 rounded-xl hover:bg-[#D40000] transition-colors">{t('Start Free')}</Link>
                 </>
               )}
             </div>
@@ -83,8 +85,8 @@ const DocsLayout: React.FC = () => {
               <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
               <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-[#0B0B0B] border-r border-gray-800 p-6 overflow-y-auto">
                 <div className="flex items-center justify-between mb-8">
-                  <span className="text-sm font-bold tracking-[0.2em] text-white uppercase">Docs</span>
-                  <button onClick={() => setDrawerOpen(false)} className="text-gray-400 p-1" aria-label="Close navigation"><Icon name="close" className="w-5 h-5" /></button>
+                  <span className="text-sm font-bold tracking-[0.2em] text-white uppercase">{t('Docs')}</span>
+                  <button onClick={() => setDrawerOpen(false)} className="text-gray-400 p-1" aria-label={t('Close navigation')}><Icon name="close" className="w-5 h-5" /></button>
                 </div>
                 <DocsSidebar onNavigate={() => setDrawerOpen(false)} />
               </div>
