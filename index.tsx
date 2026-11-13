@@ -6,7 +6,7 @@ import './index.css';
 import App from './App';
 import './i18n/loader';
 import { setActiveLanguage } from './i18n/core';
-import { readStoredLanguage } from './i18n/react';
+import { URL_LANG } from './i18n/react';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -24,8 +24,7 @@ const render = () => {
   );
 };
 
-// Start in the language this browser last used, so a German user does not see an English flash while
-// the profile loads. English (the default) needs no dictionary and renders at once.
-const stored = readStoredLanguage();
-if (stored && stored !== 'en') setActiveLanguage(stored).finally(render);
+// /de/… is German from the first paint: load its dictionary before rendering, so neither a visitor nor
+// the prerender snapshot ever sees an English flash. A plain address is English and renders at once.
+if (URL_LANG) setActiveLanguage(URL_LANG).finally(render);
 else render();

@@ -2,6 +2,9 @@
 // through renderEmail() so the header/hero/footer/button system stays consistent across all emails.
 // Styles are inlined (email clients strip <style>); layout uses simple blocks + tables.
 
+import { emailT, emsg } from './i18n';
+import { normaliseLanguage } from '../language';
+
 export const SITE_URL = 'https://www.marketbrainos.app';
 export const RED = '#FF0000';
 export const DARK = '#0B0B0B';
@@ -96,13 +99,21 @@ export interface EmailLayout {
   body: string;           // composed component HTML
   footerLinks?: { label: string; href: string }[];
   footerNote?: string;    // small print under the links
+  lang?: string;          // recipient language (code or stored name); footer links and fixed text follow it. English if omitted.
 }
 
+/** Every footer link label any template uses. Marked here so the completeness test sees them; renderEmail translates them. */
+export const FOOTER_LABELS = [
+  emsg('Dashboard'), emsg('Documentation'), emsg('Pricing'), emsg('Support'),
+  emsg('Billing'), emsg('Token store'), emsg('Privacy Policy'), emsg('Unsubscribe'),
+];
+
 export const renderEmail = (o: EmailLayout): string => {
+  const et = emailT(o.lang);
   const links = (o.footerLinks || [])
-    .map((l) => `<a href="${esc(l.href)}" style="font-size:12px;font-weight:700;color:${DARK};text-decoration:none;margin-right:18px;">${esc(l.label)}</a>`)
+    .map((l) => `<a href="${esc(l.href)}" style="font-size:12px;font-weight:700;color:${DARK};text-decoration:none;margin-right:18px;">${esc(et(l.label))}</a>`)
     .join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"></head>
+  return `<!DOCTYPE html><html lang="${normaliseLanguage(o.lang)}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"></head>
 <body style="margin:0;padding:0;background:#f1f1f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(o.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f1f3;"><tr><td align="center" style="padding:28px 12px;">
@@ -124,7 +135,7 @@ export const renderEmail = (o: EmailLayout): string => {
     </div>
     ${links ? `<div style="margin-bottom:14px;">${links}</div>` : ''}
     ${o.footerNote ? `<p style="font-size:11px;line-height:1.6;color:#9a9a9a;margin:0 0 6px;">${o.footerNote}</p>` : ''}
-    <p style="font-size:11px;line-height:1.6;color:#9a9a9a;margin:0;">Questions? Just reply — a real person reads it. &middot; <a href="${SITE_URL}/settings" style="color:#9a9a9a;">Email preferences</a></p>
+    <p style="font-size:11px;line-height:1.6;color:#9a9a9a;margin:0;">${et('Questions? Just reply — a real person reads it. &middot; <a href="{url}" style="color:#9a9a9a;">Email preferences</a>', { url: `${SITE_URL}/settings` })}</p>
   </td></tr>
 </table>
 </td></tr></table>

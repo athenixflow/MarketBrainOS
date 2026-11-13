@@ -1,6 +1,6 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getLang, interpolate, setActiveLanguage, subscribe, t, tp, Vars } from './core';
-import { LangCode, normaliseLanguage } from '../config/languages';
+import { LangCode, localizedPath, normaliseLanguage, splitLangPrefix } from '../config/languages';
 
 export const LANG_STORAGE_KEY = 'mb_lang';
 
@@ -40,18 +40,66 @@ export const readStoredLanguage = (): LangCode | null => {
 };
 
 export const storeLanguage = (lang: LangCode) => {
-  try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch { /* private mode: the profile still holds it */ }
+  try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch { /* private mode: the URL still carries it */ }
+};
+
+/** The language in this page's address, fixed for the life of the page (switching reloads). */
+export const URL_LANG: LangCode | null =
+  typeof window === 'undefined' ? null : splitLangPrefix(window.location.pathname).lang;
+
+const isPrerender = () => typeof window !== 'undefined' && !!(window as any).__MBOS_PRERENDER;
+
+/** Loads the same page in another language. A full load: the router runs under the language prefix. */
+export const goToLanguage = (lang: LangCode) => {
+  if (typeof window === 'undefined') return;
+  const { rest } = splitLangPrefix(window.location.pathname);
+  const target = localizedPath(rest + window.location.search + window.location.hash, lang);
+  storeLanguage(lang);
+  if (target !== window.location.pathname + window.location.search + window.location.hash) window.location.assign(target);
 };
 
 /**
- * Keeps the interface language in step with the signed-in user's Settings. Signed out, the stored
- * choice (or English) applies. The stored copy also lets the next page load start in the right language.
+ * THE ADDRESS DECIDES THE LANGUAGE. /de/pricing is German for everybody, including search engines, which
+ * is why a language is never switched silently on one URL. What this component adds:
+ * - On a plain (English) address, a visitor's saved choice — their Settings language when signed in,
+ *   else what they picked before in this browser — moves them to their language's address.
+ * - When a signed-in user changes the language in Settings, the page follows it.
+ * - A signed-in user with no saved language who browses in one gets it saved, so their analyses and
+ *   emails use it too.
  */
-export const LanguageSync: React.FC<{ profileLanguage?: string | null; signedIn: boolean }> = ({ profileLanguage, signedIn }) => {
+export const LanguageSync: React.FC<{
+  profileLanguage?: string | null;
+  signedIn: boolean;
+  saveProfileLanguage?: (lang: LangCode) => void;
+}> = ({ profileLanguage, signedIn, saveProfileLanguage }) => {
+  const prevProfile = useRef<LangCode | null | undefined>(undefined);
+  const current: LangCode = URL_LANG ?? 'en';
+
   useEffect(() => {
-    const lang = signedIn && profileLanguage ? normaliseLanguage(profileLanguage) : (readStoredLanguage() ?? 'en');
-    storeLanguage(lang);
-    void setActiveLanguage(lang);
-  }, [profileLanguage, signedIn]);
+    void setActiveLanguage(current);
+    if (URL_LANG) storeLanguage(URL_LANG);
+  }, [current]);
+
+  useEffect(() => {
+    if (isPrerender()) return;
+    const profileLang = signedIn && profileLanguage ? normaliseLanguage(profileLanguage) : null;
+    const prev = prevProfile.current;
+    prevProfile.current = profileLang;
+
+    // Settings changed the language during this visit: follow it. (From one language to another only:
+    // the profile LOADING, unknown → its language, is not a change and must not override a /fr link.)
+    if (prev && profileLang && prev !== profileLang && profileLang !== current) {
+      goToLanguage(profileLang);
+      return;
+    }
+    // Signed in, nothing saved yet, browsing in a language: save it.
+    if (signedIn && !profileLanguage && current !== 'en' && saveProfileLanguage) saveProfileLanguage(current);
+    // A plain address and a saved non-English choice: go to it.
+    if (!URL_LANG) {
+      const want = profileLang ?? readStoredLanguage();
+      if (want && want !== 'en') goToLanguage(want);
+    }
+  }, [profileLanguage, signedIn, current, saveProfileLanguage]);
+
   return null;
 };

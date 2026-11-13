@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import sirv from 'sirv';
 import { DOC_CATEGORIES, DOC_ARTICLES } from '../config/docs/registry';
-import { SITE_URL } from '../config/seo';
+import { SITE_URL, isLocalizedPath } from '../config/seo';
+import { PREFIXED_LANGS, localizedPath } from '../config/languages';
 import { COMPETITORS, isPublishable } from '../config/pseo/competitors';
 import { STUDY_PATH, isStudyPublished } from '../config/research/study';
 
@@ -46,9 +47,14 @@ const DOCS = [
   ...DOC_CATEGORIES.map((c) => `/documentation/${c.id}`),
   ...DOC_ARTICLES.map((a) => `/documentation/${a.categoryId}/${a.id}`),
 ];
+/* Every translated public page also exists at /de/…, /fr/…, /es/…, /zh/…, /it/… (config/seo.ts
+   LOCALIZED_PATHS). The build only gets here once scripts/i18n.test.ts has passed, i.e. once every
+   string on those pages is translated, so no English copy is ever published under a language address. */
+const LOCALIZED = [...MARKETING, ...DOCS].filter((r) => isLocalizedPath(r))
+  .flatMap((r) => PREFIXED_LANGS.map((l) => localizedPath(r, l)));
 // Prerender sub-routes first and '/' last so the SPA fallback keeps serving the original empty shell
 // while we crawl (we buffer HTML in memory and only write files at the end, so order is belt-and-braces).
-const ROUTES = [...DOCS, ...MARKETING.slice(1), '/'];
+const ROUTES = [...DOCS, ...MARKETING.slice(1), ...LOCALIZED, '/'];
 
 const routeToFile = (route: string): string =>
   route === '/' ? path.join(DIST, 'index.html') : path.join(DIST, route, 'index.html');
@@ -193,8 +199,9 @@ async function main() {
    * signals are worse than either signal alone.
    */
   const hubIsEmpty = COMPETITORS.every((c) => !isPublishable(c));
-  const urls = [...MARKETING.filter((r) => !(r === '/compare' && hubIsEmpty)),
+  const english = [...MARKETING.filter((r) => !(r === '/compare' && hubIsEmpty)),
     ...DOCS.filter((r) => r !== '/')];
+  const urls = [...english, ...LOCALIZED.filter((r) => english.includes(r.replace(/^\/(de|fr|es|zh|it)(?=\/|$)/, '') || '/'))];
   const sitemap =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

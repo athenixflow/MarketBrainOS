@@ -35,6 +35,25 @@ export const sendEmail = async (
   }
 };
 
+/** The language stored on the recipient's profile, by uid when known, else by address. Never throws. */
+const recipientLanguage = async (to: string, uid?: string): Promise<string | undefined> => {
+  try {
+    // Required lazily: build-time tests import the templates, never this module, but keep it inert.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const admin = require('firebase-admin');
+    const users = admin.firestore().collection('users');
+    if (uid) {
+      const snap = await users.doc(uid).get();
+      if (snap.exists) return snap.data()?.language;
+    }
+    const q = await users.where('email', '==', String(to)).limit(1).get();
+    return q.empty ? undefined : q.docs[0].data()?.language;
+  } catch (e: any) {
+    console.warn(`[email] language lookup failed for ${to}: ${e?.message || e}`);
+    return undefined;
+  }
+};
+
 /**
  * Render a template by key with its data and send it. Never throws.
  *
@@ -61,8 +80,11 @@ export const sendTemplate = async (
       console.error(`[email] refused marketing send "${key}" to ${to}: no unsubscribe link (uid or secret missing)`);
       return;
     }
+    // Written in the recipient's language (Settings). A caller may pass data.lang; otherwise the
+    // recipient's profile decides, and somebody with no account yet (an invitee) gets English.
+    const lang = data?.lang ?? await recipientLanguage(to, uid);
     const fn = EMAIL_TEMPLATES[key] as (d: any) => { subject: string; html: string };
-    const { subject, html } = fn({ ...data, unsubUrl: url });
+    const { subject, html } = fn({ ...data, lang, unsubUrl: url });
     await sendEmail(to, subject, html, url ? {
       'List-Unsubscribe': `<${url}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

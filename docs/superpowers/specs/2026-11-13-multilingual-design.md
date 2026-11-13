@@ -43,6 +43,14 @@ Spanish, Chinese and Italian speakers: both the AI's analyses and the interface 
 - No new paid services; no change to token costs.
 - Repo is public: no secrets, no private GTM/study material in translation files.
 
+## Known gaps
+
+- **Chinese PDF export.** `services/pdfReport.ts` uses jsPDF's built-in WinAnsi fonts; CJK text is stripped
+  by `sanitizeForPdf`, so a Chinese report exports as an empty PDF (German/French/Spanish/Italian are fine).
+  Fixing it means embedding a CJK TrueType font, and full CJK fonts are ~10 MB. To be solved separately
+  (subset font served on demand, or a different PDF path for `zh`). TXT/CSV exports are unaffected.
+  Headings in Chinese text exports are already recognised (CJK heading rule in `textToBlocks`).
+
 ## Builder's calls (Claude), open to the founder's veto
 
 - **i18n mechanism:** a small in-house `t()` with one dictionary per language, English as the typed source

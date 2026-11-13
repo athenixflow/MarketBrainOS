@@ -14,6 +14,21 @@ export const canonicalUrl = (path: string): string => {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
+/*
+ * PUBLIC PAGES THAT EXIST IN EVERY LANGUAGE (i18n stage 3+). For these, <Seo> declares the five
+ * translations plus English (hreflang) and uses the language's own address as canonical, and the
+ * prerender writes /de/…, /fr/… snapshots. A page NOT listed here is English-only: viewed under /de it
+ * still names the English address as canonical, so search engines never index an untranslated copy.
+ * Add a path only once its text is translated.
+ */
+export const LOCALIZED_PATHS = [
+  '/', '/features', '/pricing', '/about', '/faq', '/tools/landing-page-score', '/compare', '/status', '/press',
+];
+export const isLocalizedPath = (path: string): boolean => {
+  const p = path.split(/[?#]/)[0] || '/';
+  return LOCALIZED_PATHS.includes(p) || p.startsWith('/compare/') || p.startsWith('/research/');
+};
+
 export interface PageSeo { title: string; description: string; path: string; }
 
 // Marketing / public routes. Titles that already contain the brand are used verbatim; others get

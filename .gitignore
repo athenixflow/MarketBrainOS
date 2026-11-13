@@ -56,3 +56,6 @@ e2e/.accounts.local.json
 e2e/artifacts/
 playwright-report/
 test-results/
+
+# Translator work lists (scripts/i18n/status.ts --write)
+i18n/todo/

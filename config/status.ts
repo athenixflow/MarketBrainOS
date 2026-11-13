@@ -7,6 +7,8 @@
  * an incident the fix is: edit this file, push, and the site redeploys in about four minutes.
  */
 
+import { msg } from '../i18n/core';
+
 export type ServiceState = 'operational' | 'degraded' | 'outage';
 
 export interface Incident {
@@ -26,8 +28,9 @@ export const STATUS: { state: ServiceState; updated: string; message: string; in
   incidents: [],
 };
 
+// English source strings, shown with t() (i18n).
 export const STATE_LABEL: Record<ServiceState, string> = {
-  operational: 'Operational',
-  degraded: 'Degraded performance',
-  outage: 'Outage',
+  operational: msg('Operational'),
+  degraded: msg('Degraded performance'),
+  outage: msg('Outage'),
 };

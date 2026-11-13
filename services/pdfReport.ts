@@ -103,7 +103,11 @@ export const textToBlocks = (text: string): PdfBlock[] => {
     const line = raw.trimEnd();
     if (!line.trim()) { flush(); continue; }
     const tl = line.trim();
-    const isHeading = tl.length <= 80 && /[A-Z]/.test(tl) && tl === tl.toUpperCase() && !/^[-"]/.test(tl);
+    // Chinese has no capitals, so a translated heading ("测试实验室：对比评审") would read as a paragraph:
+    // a short CJK line with no lowercase Latin and no sentence-final punctuation is a heading too.
+    const latinHeading = /[A-Z]/.test(tl) && tl === tl.toUpperCase();
+    const cjkHeading = /[㐀-鿿]/.test(tl) && !/[a-z]/.test(tl) && tl.length <= 40 && !/[。！？.!?]$/.test(tl);
+    const isHeading = tl.length <= 80 && (latinHeading || cjkHeading) && !/^[-"“「]/.test(tl);
     if (isHeading) { flush(); blocks.push({ kind: 'heading', text: tl }); continue; }
     if (/^- /.test(tl)) { flush(); item = { headline: tl.slice(2), lines: [] }; continue; }
     if (item) { item.lines.push(tl); continue; }

@@ -36,6 +36,22 @@
       "destination": "/app.html"
     },
     {
+      "source": "/(de|fr|es|zh|it)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/(de|fr|es|zh|it)/(tools|compare|research)/(.*)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/(de|fr|es|zh|it)/(about|status|press|agency|billing|enterprise|faq|features|history|pricing|privacy|reports|settings|store|support|team|terms|compare|angle-miner|conversion-doctor|test-lab|workflow|audience-intelligence|campaign-analyzer|competitor-analyzer|content-strategy|growth-analyzer|market-intelligence|messaging-analyzer|offer-analyzer|strategy-lab|workflow-analyzer)",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/(de|fr|es|zh|it)/(documentation|auth)(/.*)?",
+      "destination": "/app.html"
+    },
+    {
       "source": "/admin(/.*)?",
       "destination": "/app.html"
     },

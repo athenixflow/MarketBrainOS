@@ -181,7 +181,7 @@ const Dashboard: React.FC = () => {
         {/* ===================== ROW 1: WELCOME ===================== */}
         <AnimatedSection index={0}>
           <PageHeader
-            title={t('Welcome back, {name}', { name: displayName })}
+            title={displayName ? t('Welcome back, {name}', { name: displayName }) : t('Welcome back')}
             subtitle={t('Track your activity, surface insights, and launch your next analysis.')}
           />
 

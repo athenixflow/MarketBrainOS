@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { msg } from '../i18n/core';
+import { useT } from '../i18n/react';
+import LanguageSwitcher from './LanguageSwitcher';
 
 const LINKS = [
-  { to: '/features', label: 'Features' },
-  { to: '/pricing', label: 'Pricing' },
-  { to: '/about', label: 'About' },
-  { to: '/faq', label: 'FAQ' },
-  { to: '/documentation', label: 'Docs' },
+  { to: '/features', label: msg('Features') },
+  { to: '/pricing', label: msg('Pricing') },
+  { to: '/about', label: msg('About') },
+  { to: '/faq', label: msg('FAQ') },
+  { to: '/documentation', label: msg('Docs') },
 ];
 
 // Layout budget (QA found the wordmark touching FEATURES and both CTAs wrapping at exactly 768px):
@@ -20,6 +23,7 @@ const PublicNav: React.FC = () => {
   // PublicLayout renders inside AuthProvider, so a signed-in visitor gets one "Open app" pill
   // instead of being asked to sign in again.
   const { user } = useAuth();
+  const { t } = useT();
   const close = () => setOpen(false);
 
   return (
@@ -31,26 +35,26 @@ const PublicNav: React.FC = () => {
         </Link>
 
         {/* Desktop links */}
-        <nav aria-label="Site" className="hidden lg:flex items-center gap-6 xl:gap-8 shrink-0">
+        <nav aria-label={t('Site')} className="hidden lg:flex items-center gap-6 xl:gap-8 shrink-0">
           {LINKS.map((l) => (
             <Link
               key={l.to}
               to={l.to}
               className={`whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest transition-colors ${location.pathname === l.to ? 'text-white' : 'text-gray-400 hover:text-white'}`}
             >
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-4 xl:gap-6 shrink-0">
           {user ? (
-            <Link to="/" className="hidden md:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">Open app</Link>
+            <Link to="/" className="hidden md:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">{t('Open app')}</Link>
           ) : (
             <>
               {/* /auth opens in sign-in mode, so "Start Free" covers both paths where there is no room for two CTAs. */}
-              <Link to="/auth" className="hidden lg:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors py-4 -my-4">Sign In</Link>
-              <Link to="/auth" className="hidden md:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest bg-[#E00000] text-white px-5 py-2.5 rounded-xl hover:bg-[#D40000] transition-colors">Start Free</Link>
+              <Link to="/auth" className="hidden lg:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors py-4 -my-4">{t('Sign In')}</Link>
+              <Link to="/auth" className="hidden md:inline whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-widest bg-[#E00000] text-white px-5 py-2.5 rounded-xl hover:bg-[#D40000] transition-colors">{t('Start Free')}</Link>
             </>
           )}
 
@@ -60,7 +64,7 @@ const PublicNav: React.FC = () => {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="public-nav-menu"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? t('Close menu') : t('Open menu')}
             className="lg:hidden shrink-0 text-gray-300 p-3 -mr-3"
           >
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
@@ -75,18 +79,21 @@ const PublicNav: React.FC = () => {
         <div id="public-nav-menu" className="lg:hidden border-t border-gray-900/50 px-6 md:px-12 py-4 space-y-1 animate-in fade-in slide-in-from-top-2 duration-200">
           {LINKS.map((l) => (
             <Link key={l.to} to={l.to} onClick={close} className="block py-4 text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors">
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
           <div className="pt-4 flex items-center gap-4 border-t border-gray-900/50">
             {user ? (
-              <Link to="/" onClick={close} className="text-xs font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl">Open app</Link>
+              <Link to="/" onClick={close} className="text-xs font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl">{t('Open app')}</Link>
             ) : (
               <>
-                <Link to="/auth" onClick={close} className="text-xs font-bold uppercase tracking-widest text-gray-400 py-3.5 -my-1">Sign In</Link>
-                <Link to="/auth" onClick={close} className="text-xs font-bold uppercase tracking-widest bg-[#E00000] text-white px-4 py-2 rounded-xl">Start Free</Link>
+                <Link to="/auth" onClick={close} className="text-xs font-bold uppercase tracking-widest text-gray-400 py-3.5 -my-1">{t('Sign In')}</Link>
+                <Link to="/auth" onClick={close} className="text-xs font-bold uppercase tracking-widest bg-[#E00000] text-white px-4 py-2 rounded-xl">{t('Start Free')}</Link>
               </>
             )}
+          </div>
+          <div className="pt-4 pb-2">
+            <LanguageSwitcher />
           </div>
         </div>
       )}

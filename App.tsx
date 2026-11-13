@@ -50,7 +50,9 @@ import Status from './pages/Status';
 import Press from './pages/Press';
 import Compare from './pages/Compare';
 import CompareHub from './pages/CompareHub';
-import { LanguageSync, useT } from './i18n/react';
+import { LanguageSync, URL_LANG, useT } from './i18n/react';
+import LanguageSuggestion from './components/LanguageSuggestion';
+import { updateUserProfile } from './services/persistenceService';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -425,7 +427,13 @@ const AppContainer: React.FC = () => {
           marketing routes (GTM E01). Inside the providers it reads. */}
       <AnalyticsBridge />
       {/* Renders nothing: the interface language follows the user's Settings (i18n/react.tsx). */}
-      <LanguageSync signedIn={!!user} profileLanguage={profile?.language} />
+      <LanguageSync
+        signedIn={!!user}
+        profileLanguage={profile?.language}
+        saveProfileLanguage={user ? (lang) => { updateUserProfile(user.uid, { language: lang }).catch(() => undefined); } : undefined}
+      />
+      {/* "View this site in Deutsch?" for a signed-out visitor whose browser prefers a language we have. */}
+      {!user && <LanguageSuggestion />}
     </div>
   );
 };
@@ -434,7 +442,8 @@ const App: React.FC = () => {
   return (
     <AuthProvider>
       <ScopeProvider>
-        <BrowserRouter>
+        {/* /de/pricing runs the router under /de, so every <Link to="/pricing"> stays in German. */}
+        <BrowserRouter basename={URL_LANG ? `/${URL_LANG}` : undefined}>
           <AppContainer />
         </BrowserRouter>
       </ScopeProvider>

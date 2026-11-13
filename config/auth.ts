@@ -23,12 +23,15 @@ export const safeNext = (raw: string | null | undefined): string | null => {
   } catch { return null; }
 };
 
-/** The name to greet someone by: their first name, else their email's local part without a +tag. */
+/**
+ * The name to greet someone by: their first name, else their email's local part without a +tag, else ''.
+ * Empty rather than a stand-in word ("there"): no language has a natural one, so the caller shows a
+ * greeting without a name instead.
+ */
 export const greetingName = (p: { first_name?: string | null; email?: string | null } | null | undefined): string => {
   const first = (p?.first_name || '').trim();
   if (first) return first;
-  const local = (p?.email || '').split('@')[0].split('+')[0].trim();
-  return local || t('there');
+  return (p?.email || '').split('@')[0].split('+')[0].trim();
 };
 
 /** The message to show when a new password is too short, or null when it is long enough. */
