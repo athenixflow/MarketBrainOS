@@ -17,6 +17,23 @@ body {
   color-scheme: dark;
 }
 
+/* LONG WORDS (the German phone bug, Dec 2026). German builds one-word compounds ("Marketingentscheidungen",
+   "Nutzungsbedingungen") wider than a phone. A flex or grid item is never narrower than its longest
+   unbreakable word, so one such word widened the home hero's column past the screen and the paragraph
+   and buttons went with it - cut off, not scrollable, because of the clip above.
+   `overflow-wrap: anywhere` makes every word breakable as a last resort AND lowers the min-content width
+   that flex/grid sizing uses, which is what keeps the column on screen; on words that fit it changes
+   nothing. In the translated languages, `hyphens: auto` breaks the word at a proper syllable with a
+   hyphen first (the browser uses <html lang>). Table cells are left alone so wide tables keep their
+   columns and scroll in their wrappers. scripts/overflow.check.ts enforces this on every page. */
+h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, label, legend, summary {
+  overflow-wrap: anywhere;
+}
+html:not([lang='en']) :is(h1, h2, h3, h4, h5, h6, p, li, dd, blockquote, figcaption) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
 @layer utilities {
   /* Used by every horizontally scrolling tab rail and the sidebar nav. It was referenced in seven
      components but never defined, which is why a light scrollbar showed under each tab strip. */

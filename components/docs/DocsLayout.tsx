@@ -38,8 +38,8 @@ const DocsLayout: React.FC = () => {
       <div className="min-h-screen bg-[#0B0B0B] text-white flex flex-col">
         {/* Top nav */}
         <header className="sticky top-0 z-40 bg-[#0B0B0B]/90 backdrop-blur-xl border-b border-gray-900/50">
-          <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-3 shrink-0">
               <button onClick={() => setDrawerOpen(true)} className="lg:hidden text-gray-300 p-1" aria-label={t('Open navigation')}>
                 <Icon name="menu" className="w-6 h-6" />
               </button>
@@ -51,20 +51,23 @@ const DocsLayout: React.FC = () => {
 
             <button
               onClick={() => setSearchOpen(true)}
-              className="group flex-1 max-w-md flex items-center gap-3 bg-[#141414] border border-gray-800 hover:border-gray-600 rounded-xl px-4 py-2.5 text-left transition-colors"
+              className="group flex-1 min-w-0 max-w-md flex items-center gap-3 bg-[#141414] border border-gray-800 hover:border-gray-600 rounded-xl px-3 sm:px-4 py-2.5 text-left transition-colors"
             >
-              <Icon name="search" className="w-4 h-4 text-gray-500" />
-              <span className="text-[13px] text-gray-400 flex-1">{t('Search the docs…')}</span>
+              <Icon name="search" className="w-4 h-4 shrink-0 text-gray-500" />
+              <span className="text-[13px] text-gray-400 flex-1 min-w-0 truncate">{t('Search the docs…')}</span>
               <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 rounded px-1.5 py-0.5">{t('Ctrl K')}</span>
             </button>
 
-            <div className="flex items-center gap-4 shrink-0">
+            {/* Not shrink-0: in German or French the CTA label is twice the English one, and a row that cannot
+                shrink ran the button off a phone screen. The search box gives way first (it truncates), then
+                the CTA may wrap to two lines. scripts/overflow.check.ts guards every language. */}
+            <div className="flex items-center gap-4 min-w-0">
               {user ? (
                 <Link to="/" className="text-[11px] font-bold uppercase tracking-widest bg-white/5 border border-gray-800 text-gray-200 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">{t('Open app')}</Link>
               ) : (
                 <>
                   <Link to="/auth" className="hidden sm:inline text-[11px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors">{t('Sign In')}</Link>
-                  <Link to="/auth" className="text-[11px] font-bold uppercase tracking-widest bg-[#E00000] text-white px-4 py-2 rounded-xl hover:bg-[#D40000] transition-colors">{t('Start Free')}</Link>
+                  <Link to="/auth" className="text-[11px] font-bold uppercase tracking-wide sm:tracking-widest text-center leading-tight bg-[#E00000] text-white px-3 sm:px-4 py-2 rounded-xl hover:bg-[#D40000] transition-colors">{t('Start Free')}</Link>
                 </>
               )}
             </div>
