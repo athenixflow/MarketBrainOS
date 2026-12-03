@@ -31,6 +31,10 @@ const WIDTH = 360;
 const ON_CI = Boolean(process.env.VERCEL || process.env.CI);
 const CONCURRENCY = ON_CI ? 1 : 6;
 
+/* ON VERCEL TOO. Its browser has none of the phone system fonts, so text measures a little wider there
+   than on a real phone - a stricter test, not a looser one. Its first real run (Dec 2026) found only one
+   thing, a false alarm (an ellipsis label), now exempt and pinned by the self-test below. ~3 minutes. */
+
 const routes = (): string[] => {
   const out: string[] = [];
   const walk = (dir: string) => {
@@ -59,6 +63,9 @@ const FIND_OVERFLOW = `(() => {
       var cs = getComputedStyle(a);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return true;
       if (a !== el && (cs.overflowX === 'auto' || cs.overflowX === 'scroll')) return true;
+      // Deliberately shortened text ("Search the docu…", Tailwind truncate / line-clamp): the hidden
+      // rest of the label is meant to be hidden. A squeezed search box on Vercel's wider font tripped this.
+      if (cs.overflowX !== 'visible' && (cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' && cs.webkitLineClamp)) return true;
     }
     return false;
   };
@@ -96,6 +103,26 @@ const main = async () => {
   const server = http.createServer((req, res) => serve(req, res, () => { res.statusCode = 404; res.end('not found'); }));
   await new Promise<void>((r) => server.listen(PORT, r));
   const browser = await launchBrowser();
+
+  /* SELF-TEST (negative control): before trusting a PASS, the detector must flag a known-bad layout -
+     the German hero shape: a long compound in a flex item, clipped by an overflow-hidden section - and
+     must ignore a deliberately truncated label. A detector that has quietly stopped detecting fails here. */
+  {
+    const page = await browser.newPage();
+    await page.setViewport({ width: WIDTH, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const probe = async (body: string) => {
+      await page.setContent(`<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">${body}</body></html>`);
+      return (await page.evaluate(FIND_OVERFLOW)) as string[];
+    };
+    const bad = await probe('<section style="overflow:hidden"><div style="display:flex;padding:0 24px"><div><h1 style="font-size:48px;overflow-wrap:normal;hyphens:manual">Marketingentscheidungen</h1></div></div></section>');
+    const fine = await probe('<div style="display:flex;width:360px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Rechercher dans la documentation, les outils, les jetons et la facturation…</span></div>');
+    await page.close();
+    if (bad.length === 0 || fine.length !== 0) {
+      console.error(`FAIL — overflow.check self-test: known-bad layout flagged ${bad.length} (want ≥1), truncated label flagged ${fine.length} (want 0). The detector is broken; fix it before trusting a PASS.`);
+      await browser.close(); server.close();
+      process.exit(1);
+    }
+  }
 
   const queue = routes();
   const total = queue.length;
